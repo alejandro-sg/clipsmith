@@ -1,0 +1,6 @@
+[project]
+name = "clipsmith"
+version = "0.1.0"
+description = "Text prompt to MIDI clip, running locally on a Mac"
+requires-python = ">=3.12"
+dependencies = ["mido>=1.3.3"]

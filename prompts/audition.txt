@@ -1,0 +1,8 @@
+# Two in the style of the captions the model was trained on.
+A melodic and energetic rock song with a touch of pop influence, featuring synth strings, piano, distortion guitar and drums. Set in the key of A minor with a 4/4 time signature, this fast-paced track has a chord progression of Am, F, C and G.
+A slow and relaxing electronic piece featuring a synth pad and electric piano, likely to be used as a film soundtrack. Written in D minor and 4/4 time.
+# Four shorter ones, closer to what goes in a Live clip.
+Boom bap hip hop drums with a swinging kick and snare, 90 BPM
+Fast techno drums with a four on the floor kick and offbeat hi-hats, 130 BPM
+Warm evolving synth pad chords in F minor
+Funky syncopated electric bass line in E minor

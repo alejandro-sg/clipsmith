@@ -1,0 +1,49 @@
+"""Stand-in for llama-server. FAKE_MODE picks its behaviour."""
+
+import http.server
+import json
+import os
+import sys
+
+MODE = os.environ.get("FAKE_MODE", "ok")
+RECORD = os.environ["FAKE_RECORD"]
+OFFSET = 128256
+NOTES = [0, 10050, 11000 + 60, 50, 10050, 11000 + 128 * 128 + 36]
+
+
+class Handler(http.server.BaseHTTPRequestHandler):
+    def log_message(self, *args):
+        pass
+
+    def reply(self, body, status=200):
+        data = json.dumps(body).encode()
+        self.send_response(status)
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
+    def do_GET(self):
+        self.reply({"status": "ok"})
+
+    def do_POST(self):
+        body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+        with open(RECORD, "a") as f:
+            f.write(json.dumps({"path": self.path, "body": body}) + "\n")
+        if self.path == "/tokenize":
+            self.reply({"tokens": [128000, 1, 2]})
+        elif MODE == "error":
+            self.reply({"error": "boom"}, 500)
+        elif MODE == "text":
+            self.reply({"tokens": [5, 6, 7], "timings": {}})
+        else:
+            tokens = [t + OFFSET for t in NOTES] + [128001]
+            self.reply({"tokens": tokens, "timings": {"predicted_per_second": 100.0}})
+
+
+if MODE == "die":
+    print("cannot load model", file=sys.stderr)
+    sys.exit(3)
+with open(RECORD, "a") as f:
+    f.write(json.dumps({"pid": os.getpid(), "argv": sys.argv[1:]}) + "\n")
+port = int(sys.argv[sys.argv.index("--port") + 1])
+http.server.HTTPServer(("127.0.0.1", port), Handler).serve_forever()
