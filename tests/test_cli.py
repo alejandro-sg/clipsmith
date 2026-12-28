@@ -93,5 +93,8 @@ class FetchTest(FakeServerCase):
             self.assertEqual(list(self.tmp.glob("models/*")), [])
         fetch(source.as_uri(), 7, sha, dest)
         self.assertEqual(dest.read_bytes(), b"weights")
+        dest.write_bytes(b"damaged")
+        fetch(source.as_uri(), 7, sha, dest)
+        self.assertEqual(dest.read_bytes(), b"weights")
         source.unlink()
         fetch(source.as_uri(), 7, sha, dest)  # already there, so no download

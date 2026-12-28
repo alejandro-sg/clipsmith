@@ -1,4 +1,5 @@
 import AppKit
+import AVFoundation
 import ClipsmithCore
 
 /// The one window. Pick an instrument, finish the sentence, and get records to play, turn, mute and drag into Live.
@@ -13,9 +14,10 @@ import ClipsmithCore
   private var words: [String: String] = [:]  // what was typed, per instrument
   private var crates: [Focus: Crate] = [:]
   private var work: Task<Void, Never>?, workFocus: Focus?
-  private var sketch: [RawNote] = [], sketchSeconds = 1.0
+  private var drafts: [Int: [RawNote]] = [:], sketchSeconds = 1.0  // takes being written, by seed
+  private var sketch: [RawNote] { drafts.min { $0.key < $1.key }?.value ?? [] }
   private var clock: Timer?
-  private var message = "", isError = false
+  private var message = ""
 
   let sleeve = Sleeve()
   private var tabs: [NSButton] = []
@@ -150,6 +152,16 @@ import ClipsmithCore
     sketchDisc.widthAnchor.constraint(equalToConstant: 60).isActive = true
     sketchDisc.heightAnchor.constraint(equalToConstant: 60).isActive = true
     initialFirstResponder = record
+    autorecalculatesKeyViewLoop = true
+    sleeve.layoutSubtreeIfNeeded()
+    recalculateKeyViewLoop()
+
+    // Headphones came or went, which stops the sound.
+    NotificationCenter.default.addObserver(forName: .AVAudioEngineConfigurationChange, object: player.engine, queue: .main) { [weak self] _ in
+      MainActor.assumeIsolated {
+        if let self, self.record.isPlaying { self.play(from: self.player.position) }
+      }
+    }
   }
 
   private func barsTitle(_ bars: Int) -> String { bars == 1 ? "1 bar" : "\(bars) bars" }
@@ -254,19 +266,35 @@ import ClipsmithCore
   private func showStatus(_ hint: String? = nil) {
     let idle = take == nil ? "" : UserDefaults.standard.bool(forKey: "hasDropped") ? "" : "Drag the record into Live"
     status.stringValue = hint ?? (message.isEmpty ? idle : message)
-    status.toolTip = isError ? message : nil
   }
 
-  private func say(_ text: String, isError: Bool = false) {
-    (message, self.isError) = (text, isError)
+  private func say(_ text: String) {
+    message = text
     showStatus()
-    if isError { NSAccessibility.post(element: self, notification: .announcementRequested, userInfo: [.announcement: text]) }
+  }
+
+  private func announce(_ text: String) {
+    NSAccessibility.post(element: self, notification: .announcementRequested, userInfo: [.announcement: text])
+  }
+
+  private func show(_ title: String, _ error: Error) {
+    say("")
+    let alert = NSAlert(), command = (error as? ServerError)?.command
+    alert.messageText = title
+    alert.informativeText = error.localizedDescription + (command.map { "\n\n\($0)" } ?? "")
+    if command != nil { alert.addButton(withTitle: "Copy Command") }
+    alert.addButton(withTitle: "Close").keyEquivalent = "\u{1b}"
+    alert.beginSheetModal(for: self) { answer in
+      guard let command, answer == .alertFirstButtonReturn else { return }
+      NSPasteboard.general.clearContents()
+      NSPasteboard.general.setString(command, forType: .string)
+    }
   }
 
   private func hover(_ part: Record.Part?) {
     guard let clip = take?.clip else { return showStatus() }
     switch part {
-    case .hub: showStatus(player.isPlaying ? "Stop" : "Play")
+    case .hub: showStatus(record.isPlaying ? "Stop" : "Play")
     case .rim: showStatus("Turn to move where the loop starts")
     case .ring(let pitch): showStatus("\(ringName(pitch, clip.focus)): click to \(clip.muted.contains(pitch) ? "unmute" : "mute")")
     case .blank: showStatus("Drag into Live")
@@ -274,7 +302,11 @@ import ClipsmithCore
     }
   }
 
-  func controlTextDidChange(_ notification: Notification) { request.text = field.stringValue; save() }
+  func controlTextDidChange(_ notification: Notification) {
+    if field.stringValue.count > Request.maxText { field.stringValue = String(field.stringValue.prefix(Request.maxText)) }
+    request.text = field.stringValue
+    save()
+  }
 
   @objc func chooseFocus(_ sender: NSObject) {
     let title = (sender as? NSButton)?.title ?? (sender as? NSMenuItem)?.title
@@ -297,19 +329,19 @@ import ClipsmithCore
   @objc func makeOrStop() {
     if let work { work.cancel(); return }
     let request = request, wanted = 3
-    (workFocus, sketch, sketchSeconds) = (request.focus, [], request.seconds)
+    (workFocus, drafts, sketchSeconds) = (request.focus, [:], request.seconds)
     makeButton.title = "Stop"
     say("Starting the model")
     work = Task {
       var found = 0, skipped = 0
       @MainActor func progress() { say("Writing take \(found + 1) of \(wanted)" + (skipped > 0 ? ", \(skipped) skipped for loose timing" : "")) }
       do {
-        for try await event in studio.takes(request, count: wanted, firstSeed: Int.random(in: 0..<1_000_000_000)) {
+        for try await event in studio.takes(request, count: wanted, firstSeed: Int.random(in: 0..<1_000_000_000), attempts: 18, atOnce: 3) {
           switch event {
-          case .note(let note):
-            sketch.append(note)
-            if sketch.count == 1 { progress() }
-            if request.focus == self.request.focus { sketchChanged() }
+          case .note(let note, let seed):
+            if drafts.isEmpty { progress() }
+            drafts[seed, default: []].append(note)
+            if request.focus == self.request.focus, seed == drafts.keys.min() { sketchChanged() }
             continue
           case .take(let take):
             // New takes go first. The picked one stays picked, unless this is the batch's first and nothing is playing.
@@ -318,18 +350,21 @@ import ClipsmithCore
             crate.picked = found == 0 && !player.isPlaying ? 0 : crate.picked + 1
             crates[request.focus] = crate
             found += 1
-          case .rejected: skipped += 1
+            drafts[take.seed] = nil
+          case .rejected(_, let seed):
+            skipped += 1
+            drafts[seed] = nil
           }
-          sketch = []
           if found < wanted { progress() }
           refreshTakes()
         }
-        if Task.isCancelled || found == wanted { say("") }
-        else { say(found == 0 ? "No take held a steady beat. Try simpler words." : "Only \(found) held a steady beat. Make more?") }
+        if Task.isCancelled { say("") }
+        else if found == wanted { say(""); announce("\(found) takes ready") }
+        else { say(found == 0 ? "No take held a steady beat. Try simpler words." : "Only \(found) held a steady beat. Make more?"); announce(message) }
       } catch {
-        if Task.isCancelled { say("") } else { say(error.localizedDescription, isError: true) }
+        if Task.isCancelled { say("") } else { show("Can't make takes", error) }
       }
-      (work, workFocus, sketch) = (nil, nil, [])
+      (work, workFocus, drafts) = (nil, nil, [:])
       makeButton.title = "Make Takes"
       refreshTakes()
     }
@@ -351,11 +386,11 @@ import ClipsmithCore
 
   @objc func pickNext() { if crate.picked + 1 < crate.takes.count { pick(crate.picked + 1) } }
   @objc func pickPrevious() { if crate.picked > 0 { pick(crate.picked - 1) } }
-  @objc func togglePlay() { player.isPlaying ? stopPlaying() : play() }
+  @objc func togglePlay() { record.isPlaying ? stopPlaying() : play() }
 
   private func play(from position: Double = 0) {
     guard let take else { return }
-    do { try player.play(take.clip, from: position) } catch { return say("Can't play sound: \(error.localizedDescription)", isError: true) }
+    do { try player.play(take.clip, from: position) } catch { return show("Can't play sound", error) }
     record.isPlaying = true
     clock?.invalidate()
     let clock = Timer(timeInterval: 1.0 / 60, repeats: true) { [weak self] _ in
@@ -376,7 +411,7 @@ import ClipsmithCore
     guard take != nil else { return }
     change(&crate.takes[crate.picked].clip)
     refreshTakes()
-    if player.isPlaying { play(from: player.position) }
+    if record.isPlaying { play(from: player.position) }  // the player itself stops when every ring is muted
   }
 
   func toggleMute(_ pitch: Int) {
@@ -398,7 +433,7 @@ import ClipsmithCore
       if isNew { unused.insert(url) }
       return url
     } catch {
-      say("Can't save the clip: \(error.localizedDescription)", isError: true)
+      show("Can't save the clip", error)
       return nil
     }
   }
@@ -418,6 +453,11 @@ import ClipsmithCore
         discards[url] = nil
       }
     }
+  }
+
+  /// On quit, for drags cancelled in the last few seconds.
+  func discardUnused() {
+    for url in discards.keys { library.discard(url) }
   }
 
   @objc func showInFinder() {

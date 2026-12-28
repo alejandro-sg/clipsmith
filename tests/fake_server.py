@@ -8,6 +8,7 @@ import sys
 MODE = os.environ.get("FAKE_MODE", "ok")
 RECORD = os.environ["FAKE_RECORD"]
 OFFSET = 128256
+KEY = os.environ.get("LLAMA_API_KEY")
 NOTES = [0, 10050, 11000 + 60, 50, 10050, 11000 + 128 * 128 + 36]
 
 
@@ -25,17 +26,30 @@ class Handler(http.server.BaseHTTPRequestHandler):
     def stream(self, tokens):
         self.send_response(200)
         self.end_headers()
+        if MODE == "crash":
+            self.wfile.write(b"data: " + json.dumps({"tokens": tokens[:3], "stop": False}).encode() + b"\n\n")
+            self.wfile.flush()
+            os._exit(1)
         for i in range(0, len(tokens), 2):
             self.wfile.write(b"data: " + json.dumps({"tokens": tokens[i : i + 2], "stop": False}).encode() + b"\n\n")
         self.wfile.write(b'data: {"tokens": [], "stop": true}\n\n')
 
+    def refused(self):
+        if MODE == "open" or (KEY and self.headers["Authorization"] == f"Bearer {KEY}"):
+            return False
+        self.reply({"error": "no key"}, 401)
+        return True
+
     def do_GET(self):
-        self.reply({"status": "ok"})
+        if self.path == "/health" or not self.refused():
+            self.reply({"status": "ok"})
 
     def do_POST(self):
         body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
         with open(RECORD, "a") as f:
             f.write(json.dumps({"path": self.path, "body": body}) + "\n")
+        if self.refused():
+            return
         if self.path == "/tokenize":
             self.reply({"tokens": [128000, 1, 2]})
         elif MODE == "error":

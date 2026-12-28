@@ -148,6 +148,11 @@ private func hits(_ clip: Clip, _ pitch: Int) -> [Int] { clip.notes.filter { $0.
   let tempo: [UInt8] = [0xFF, 0x51, 3, 0x07, 0x53, 0x00]  // 480000 microseconds
   #expect(data.indices.contains { data[$0...].starts(with: tempo) })
   #expect(data.indices.contains { data[$0...].starts(with: [0xFF, 0x58, 4, 7, 3]) })
+  let named = [UInt8](clip.midiFile(named: "Pad"))
+  #expect(named.count == data.count + 7 && named.indices.contains { named[$0...].starts(with: [0, 0xFF, 3, 3] + Array("Pad".utf8)) })
+  clip.meter = .fourFour
+  let plain = [UInt8](clip.midiFile())
+  #expect(!plain.indices.contains { plain[$0...].starts(with: [0xFF, 0x58]) })
 }
 
 // MARK: files
@@ -158,6 +163,9 @@ private func hits(_ clip: Clip, _ pitch: Int) -> [Int] { clip.notes.filter { $0.
   #expect(Library.name(r) == "Dream pop pad, 95 BPM, D major, 4 bars, slow lush ethereal like fog")
   r.focus = .drums
   (r.meter, r.bars, r.text) = (.sevenEight, 1, String(repeating: "long ", count: 40))
+  r.text = "a" + String(repeating: "\u{301}", count: 400)
+  #expect(Library.name(r).utf8.count < 200)
+  r.text = String(repeating: "long ", count: 40)
   #expect(Library.name(r) == "Dream pop drums, 95 BPM, 7-8, 1 bar, " + Array(repeating: "long", count: 9).joined(separator: " "))
 }
 
@@ -230,8 +238,32 @@ private func waitUntilGone(_ pid: Int32) async throws -> Bool {
   #expect(try await waitUntilGone(Int32(seen[0]["pid"] as! Int)))
 }
 
+@Test func serverNeedsItsKey() async throws {
+  let (server, record) = try fakeServer("ok")
+  _ = try await server.notes(for: request(), seed: 1)
+  let argv = try #require(try records(record)[0]["argv"] as? [String])
+  #expect(!argv.contains { $0.contains("key") })  // arguments show in the process list
+  let url = URL(string: "http://127.0.0.1:\(argv[argv.firstIndex(of: "--port")! + 1])/completion")!
+  var call = URLRequest(url: url)
+  (call.httpMethod, call.httpBody) = ("POST", Data("{}".utf8))
+  let (_, response) = try await URLSession.shared.data(for: call)
+  #expect((response as? HTTPURLResponse)?.statusCode == 401)
+  await server.stop()
+}
+
+@Test func severalTakesAtOnceStopAfterTheAttempts() async throws {
+  let (server, record) = try fakeServer("ok")  // two notes, so every take is rejected
+  var seeds: Set<Int> = []
+  for try await event in Studio(server: server).takes(request(), count: 3, firstSeed: 10, attempts: 5, atOnce: 3) {
+    if case .rejected(_, let seed) = event { seeds.insert(seed) }
+  }
+  #expect(seeds == Set(10..<15))
+  #expect(try records(record).filter { $0["pid"] != nil }.count == 1)
+  await server.stop()
+}
+
 @Test func serverFailuresAreReported() async throws {
-  for mode in ["die", "error"] {
+  for mode in ["die", "error", "crash", "open"] {
     let (server, _) = try fakeServer(mode)
     await #expect(throws: ServerError.self) { try await server.notes(for: request(), seed: 1) }
     await server.stop()

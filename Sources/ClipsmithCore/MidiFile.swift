@@ -8,8 +8,8 @@ extension Clip {
     step * Self.ticksPerStep + (step % 2 == 1 ? Int(((swing - 0.5) * 2 * Double(Self.ticksPerStep)).rounded()) : 0)
   }
 
-  /// A Standard MIDI File with one track. It ends exactly at the loop's end.
-  public func midiFile() -> Data {
+  /// A Standard MIDI File with one track. It ends exactly at the loop's end. The name is for the clip in Live.
+  public func midiFile(named name: String = "") -> Data {
     var events: [(tick: Int, order: Int, bytes: [UInt8])] = []
     for note in audible {
       let pitch = UInt8(note.pitch)
@@ -21,7 +21,10 @@ extension Clip {
     let tempo = Int((60_000_000 / bpm).rounded())
     let unit = UInt8(meter.parts.unit.trailingZeroBitCount)
     var track: [UInt8] = [0, 0xFF, 0x51, 3] + [16, 8, 0].map { UInt8(tempo >> $0 & 0xFF) }
-    track += [0, 0xFF, 0x58, 4, UInt8(meter.parts.count), unit, 24, 8]
+    let text = Array(name.utf8)
+    if !text.isEmpty { track += [0, 0xFF, 0x03] + Self.variableLength(text.count) + text }
+    // 4/4 is assumed anyway, and saying so makes Live add markers to the Arrangement.
+    if meter != .fourFour { track += [0, 0xFF, 0x58, 4, UInt8(meter.parts.count), unit, 24, 8] }
     var now = 0
     for event in events {
       track += Self.variableLength(event.tick - now) + event.bytes

@@ -1,6 +1,6 @@
 # Mac companion app for Live 11: plan
 
-Status: approved, 2026-12-28. Styles: indie and alt rock, prog rock, dream pop. Corrects the courier draft in `docs/specs/2026-12-28-165348-…md`.
+Status: approved, 2026-12-28. Styles: indie and alt rock, prog rock, dream pop.
 
 ## The app
 

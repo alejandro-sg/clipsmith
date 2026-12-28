@@ -6,10 +6,11 @@ enum Make {
   static let usage = """
     usage: Clipsmith make --out FOLDER [--focus drums|synth|pad|piano] [--style indie|prog|dreamPop] [--text WORDS]
            [--bpm 40-240] [--bars 1|2|4|8] [--meter 4/4|3/4|5/4|7/8] [--key "D major"] [--takes 1-8] [--seed N]
+           [--at-once 1-3]  (faster, but the same seed may then give other takes)
     """
 
   static func run(_ arguments: [String]) async -> Int32 {
-    guard let (request, out, takes, seed) = parse(arguments) else {
+    guard let (request, out, takes, seed, atOnce) = parse(arguments) else {
       FileHandle.standardError.write(Data((usage + "\n").utf8))
       return 2
     }
@@ -18,10 +19,10 @@ enum Make {
     var status: Int32 = 0
     do {
       print("\"\(request.prompt)\"")
-      for try await progress in studio.takes(request, count: takes, firstSeed: seed) {
+      for try await progress in studio.takes(request, count: takes, firstSeed: seed, atOnce: atOnce) {
         switch progress {
         case .note: break
-        case .rejected(let why): print("  skipped: \(why)")
+        case .rejected(let why, _): print("  skipped: \(why)")
         case .take(let take):
           made += 1
           let url = try Library(folder: out).save(take).url
@@ -38,8 +39,8 @@ enum Make {
     return status
   }
 
-  private static func parse(_ arguments: [String]) -> (Request, URL, Int, Int)? {
-    var request = Request(), out: URL?, takes = 3, seed = 1
+  private static func parse(_ arguments: [String]) -> (Request, URL, Int, Int, Int)? {
+    var request = Request(), out: URL?, takes = 3, seed = 1, atOnce = 1
     guard arguments.count % 2 == 0 else { return nil }
     for i in stride(from: 0, to: arguments.count, by: 2) {
       let value = arguments[i + 1]
@@ -53,6 +54,7 @@ enum Make {
       case "--bars": guard let b = Int(value), [1, 2, 4, 8].contains(b) else { return nil }; request.bars = b
       case "--takes": guard let t = Int(value), 1...8 ~= t else { return nil }; takes = t
       case "--seed": guard let s = Int(value), 0...1_000_000_000 ~= s else { return nil }; seed = s
+      case "--at-once": guard let n = Int(value), 1...3 ~= n else { return nil }; atOnce = n
       case "--key":
         let parts = value.split(separator: " ")
         guard parts.count == 2, let root = Key.names.firstIndex(of: String(parts[0])),
@@ -61,6 +63,6 @@ enum Make {
       default: return nil
       }
     }
-    return out.map { (request, $0, takes, seed) }
+    return out.map { (request, $0, takes, seed, atOnce) }
   }
 }

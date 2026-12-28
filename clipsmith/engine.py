@@ -1,6 +1,8 @@
 """Run MIDI-LLM through a short-lived llama-server on this machine."""
 
 import json
+import os
+import secrets
 import socket
 import subprocess
 import tempfile
@@ -28,6 +30,7 @@ class Engine:
     def __init__(self, model: Path):
         self.model = Path(model)
         self.process = None
+        self.key = secrets.token_hex(32)  # so web pages and other programs can't use the server
 
     def __enter__(self):
         if not self.model.is_file():
@@ -38,9 +41,10 @@ class Engine:
         self.url = f"http://127.0.0.1:{port}"
         self.log = tempfile.TemporaryFile("w+", errors="replace")
         command = ["llama-server", "-m", str(self.model), "--host", "127.0.0.1", "--port", str(port),
-                   "-c", "4096", "-np", "1", "--offline"]
+                   "-c", "4096", "-np", "1", "--offline", "--alias", "clipsmith"]
+        env = os.environ | {"LLAMA_API_KEY": self.key, "LLAMA_ARG_CORS_ORIGINS": "localhost", "LLAMA_ARG_UI": "0"}
         try:
-            self.process = subprocess.Popen(command, stdout=self.log, stderr=self.log)
+            self.process = subprocess.Popen(command, stdout=self.log, stderr=self.log, env=env)
             self._wait_until_ready()
         except FileNotFoundError:
             self._stop()
@@ -78,7 +82,9 @@ class Engine:
 
     def _post(self, path: str, body: dict) -> dict:
         request = urllib.request.Request(
-            self.url + path, json.dumps(body).encode(), {"Content-Type": "application/json"}
+            self.url + path,
+            json.dumps(body).encode(),
+            {"Content-Type": "application/json", "Authorization": f"Bearer {self.key}"},
         )
         try:
             with urllib.request.urlopen(request, timeout=REQUEST_TIMEOUT) as response:

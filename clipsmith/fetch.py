@@ -20,9 +20,11 @@ class FetchError(Exception):
 
 def fetch(url: str = URL, size: int = SIZE, sha256: str = SHA256, dest: Path = MODEL_PATH) -> None:
     if dest.exists():
+        print("Checking the model already here")
         with dest.open("rb") as f:
-            _check(dest.stat().st_size, hashlib.file_digest(f, "sha256").hexdigest(), size, sha256)
-        return
+            if (dest.stat().st_size, hashlib.file_digest(f, "sha256").hexdigest()) == (size, sha256):
+                return
+        print("It's damaged, so it will be replaced")
     dest.parent.mkdir(parents=True, exist_ok=True)
     part = dest.with_suffix(".part")
     digest, received = hashlib.sha256(), 0
@@ -32,8 +34,10 @@ def fetch(url: str = URL, size: int = SIZE, sha256: str = SHA256, dest: Path = M
                 f.write(chunk)
                 digest.update(chunk)
                 received += len(chunk)
+                print(f"\rDownloading: {received / size:.0%} of {size / 1e9:.2f} GB", end="", flush=True)
+        print()
         _check(received, digest.hexdigest(), size, sha256)
-        part.rename(dest)
+        part.replace(dest)
     except OSError as e:
         raise FetchError(f"download failed: {e}") from None
     finally:

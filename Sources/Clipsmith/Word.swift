@@ -37,7 +37,7 @@ final class Word: NSView {
   override var isFlipped: Bool { true }
   override var mouseDownCanMoveWindow: Bool { false }
   override var acceptsFirstResponder: Bool { true }
-  override var canBecomeKeyView: Bool { true }
+  override var canBecomeKeyView: Bool { !isHiddenOrHasHiddenAncestor }
   override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
   override func drawFocusRingMask() { bounds.insetBy(dx: -2, dy: 0).fill() }
   override var focusRingMaskBounds: NSRect { bounds.insetBy(dx: -2, dy: 0) }

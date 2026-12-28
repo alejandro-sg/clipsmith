@@ -11,11 +11,16 @@ measurements are in `docs/mac-app-plan.md`.
   sentence. `Clipsmith make` is the same engine on the command line.
 - `clipsmith/`: the first Python version. The app needs it only for `fetch`. `tests/fake_server.py` is used by both test suites.
 
+- `docs/index.html`: the website, served by GitHub Pages from `main`. One file, no build step or trackers. Its takes are real
+  and unedited. Keep its claims in line with README.md.
+- `Resources/logo.svg`: the logo. `docs/icon.svg` is a copy, and `swift scripts/icon.swift` makes the app icon.
+
 ## Rules
 
 1. Keep the system prompt, its trailing space and the sampling values the same as upstream's `generate_transformers.py`.
    The model was trained on that format.
 2. `llama-server` listens on 127.0.0.1 only, and must stop however the app ends, even after a crash.
+   It needs a new random key on each launch, passed in the environment. Without one, any web page could use it.
 3. Never commit weights or generated clips, and never overwrite a `ratings.tsv` or a saved clip.
    Clips are filed as instrument, style, then a name with tempo, key, length and the user's words. Unused takes leave no file.
 4. The music is indie and alt rock, prog rock and dream pop. Judge prompts, defaults and tests against those styles.

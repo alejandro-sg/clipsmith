@@ -16,7 +16,8 @@ import AppKit
 
   func applicationShouldTerminateAfterLastWindowClosed(_ app: NSApplication) -> Bool { true }
 
-  // Nothing to do on quit: llama-server stops when its pipe to this app closes.
+  // llama-server needs no help to stop: its pipe to this app closes.
+  func applicationWillTerminate(_ notification: Notification) { window.discardUnused() }
 
   @objc private func toggleKeepOnTop() { setKeepOnTop(window.level == .normal) }
 

@@ -1,7 +1,12 @@
-# clipsmith
+# Clipsmith
+
+[Try it in the browser](https://alejandro-sg.github.io/clipsmith/): play along with takes the app made.
 
 A Mac companion for Ableton Live. Pick drums, synth, pad or piano, describe a part, and drag the take you like into Live as an
 editable MIDI clip. It runs on your Mac, with no cloud service.
+
+The takes are a base to play over, not final parts. Get a beat or a pad down fast, work on your own instrument, and record the
+real drums and keys later.
 
 It's made for indie and alt rock, prog rock and dream pop. The music comes from
 [MIDI-LLM](https://github.com/slSeanWU/MIDI-LLM) (Llama 3.2 1B plus MIDI tokens), run through llama.cpp.
@@ -54,12 +59,15 @@ The same takes from the command line:
 ## What to know
 
 - The model writes freely, with no bars or beat. Clipsmith finds each take's own tempo, fits it to your bars, and skips takes
-  that don't hold a steady beat. About half are skipped.
+  that don't hold a steady beat. Often half are skipped, and more in prog.
 - It ignores odd meters. For 3/4, 5/4 and 7/8 the app cuts or extends 4/4 bars.
 - It has no velocity. The app accents the beat instead.
+- The model server only accepts calls from the app, stops with it, and frees most of its memory after 5 minutes unused.
 - The preview uses the plain General MIDI sounds in macOS. Your sounds in Live will be better.
 
 ## Licences
+
+The code is under the MIT licence. The website font, Instrument Sans, is under the SIL Open Font License.
 
 The model is under the [Llama 3.2 Community License](https://github.com/slSeanWU/MIDI-LLM/blob/main/LICENSE.md). Built with
 Llama. The weights aren't in this repo: `fetch` gets a

@@ -100,12 +100,15 @@ public struct Request: Equatable, Codable, Sendable {
   public var bars = 4
   public var meter = Meter.fourFour
 
+  /// The model stops making music when the description is very long.
+  public static let maxText = 300
+
   public init() {}
 
   /// Worded like the captions the model was trained on. It ignores odd meters, so it always writes 4/4 and `Clip` cuts the bars.
   public var prompt: String {
     var parts = ["\(style.rawValue) \(focus.words)"]
-    let text = text.split(whereSeparator: \.isWhitespace).joined(separator: " ")
+    let text = text.prefix(Self.maxText).split(whereSeparator: \.isWhitespace).joined(separator: " ")
     if !text.isEmpty { parts.append(text) }
     if let key, focus != .drums { parts.append("in \(key.name)") }
     return (parts + ["4/4 time", "\(Int(bpm.rounded())) BPM"]).joined(separator: ", ")

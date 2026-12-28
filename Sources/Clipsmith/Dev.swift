@@ -1,5 +1,6 @@
 #if DEV
 import AppKit
+import AVFoundation
 import ClipsmithCore
 
 /// Built only by scripts/shots.sh, never into the app. Makes real takes for each instrument, saves pictures, then quits.
@@ -55,13 +56,29 @@ import ClipsmithCore
     mouse(record, [.zero])
     check("clicking again stops", !window.player.isPlaying)
     // Beside the title, between the text and the record, the record's corner, and the bottom edge.
+    var stops: [NSView] = [], view: NSView? = window.sleeve.nextValidKeyView
+    while let v = view, !stops.contains(v) { stops.append(v); view = v.nextValidKeyView }
+    let words = stops.compactMap { $0 as? Word }
+    check("Tab reaches every word (\(words.map(\.text).joined(separator: ", ")))", words.count == 4 && stops.contains(record))
+    let pitches = Set(record.take!.clip.notes.map(\.pitch))
+    window.togglePlay()
+    pitches.forEach(window.toggleMute)
+    await wait(0.3)
+    pitches.forEach(window.toggleMute)
+    await wait(0.3)
+    check("sound returns after muting everything", window.player.isPlaying && record.isPlaying)
+    window.player.engine.stop()
+    NotificationCenter.default.post(name: .AVAudioEngineConfigurationChange, object: window.player.engine)
+    await wait(0.5)
+    check("playing survives a change of sound device", window.player.isPlaying && window.player.engine.isRunning)
+    window.stopPlaying()
     let grips = [NSPoint(x: 380, y: 690), NSPoint(x: 12, y: 400), NSPoint(x: 26, y: 150), NSPoint(x: 220, y: 8)]
     check("empty parts of the sleeve move the window", grips.allSatisfy { p in
       let hit = window.sleeve.hitTest(p)
       return hit === window.sleeve || hit === record || hit is NSStackView || hit is Sentence
     })
     let url = record.file()
-    check("the dragged file is the clip", url.flatMap { try? Data(contentsOf: $0) } == before.midiFile())
+    check("the dragged file is the clip", url.flatMap { try? Data(contentsOf: $0) } == before.midiFile(named: Library.title(record.take!.request)))
     if let url {
       record.onDragEnded(url, false)
       _ = record.file()  // picked up again straight away

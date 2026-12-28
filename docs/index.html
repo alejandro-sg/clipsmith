@@ -1,0 +1,356 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clipsmith: drums and pads to play over in Ableton Live</title>
+<meta name="description" content="Describe a drum, synth, pad or piano part and get a MIDI clip for Ableton Live. A quick base to play over, made on your Mac.">
+<meta property="og:title" content="Clipsmith">
+<meta property="og:description" content="Drums and pads to play over in Ableton Live, made on your Mac.">
+<meta property="og:image" content="https://alejandro-sg.github.io/clipsmith/card.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preload" href="instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face { font-family: "Instrument Sans"; src: url(instrument-sans.woff2) format("woff2"); font-weight: 400 700; font-stretch: 75% 100%; font-display: swap }
+:root { --ink: #1A171F; --coral: #F28C69; --yellow: #EDC761; --blue: #ABBAF5; --cream: #E8E0CF; --sleeve: var(--blue); --edge: clamp(20px, 5vw, 80px) }
+* { box-sizing: border-box; margin: 0 }
+html { scroll-behavior: smooth; -webkit-text-size-adjust: 100% }
+body { font: 500 19px/1.5 "Instrument Sans", "Avenir Next", sans-serif; color: var(--ink); background: var(--ink) }
+h1, h2, h3, .songs, .button, .keys, header { font-stretch: 75%; font-weight: 700 }
+h1 { font-size: clamp(56px, 7.6vw, 128px); line-height: .9; letter-spacing: -.025em; text-wrap: balance }
+h2 { font-size: clamp(42px, 5.4vw, 84px); line-height: .95; letter-spacing: -.02em; text-wrap: balance }
+h3 { font-size: 30px; line-height: 1.1 }
+a { color: inherit; text-underline-offset: 4px; text-decoration-thickness: 2px }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; touch-action: manipulation }
+:focus-visible { outline: 3px solid currentColor; outline-offset: 4px; border-radius: 4px }
+section { padding: clamp(64px, 9vw, 136px) var(--edge) }
+.button { display: inline-block; padding: 14px 26px; border-radius: 99px; background: var(--ink); color: #fff; font-size: 21px; text-decoration: none }
+
+.sleeve { background: var(--sleeve); transition: background-color .3s; min-height: 100svh; padding: 24px var(--edge) 40px; display: grid; grid-template: auto 1fr / 1fr minmax(0, min(50vw, 100svh - 268px)); gap: 12px clamp(24px, 4vw, 72px) }
+header { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; font-size: 24px }
+header span { display: flex; gap: 12px; align-items: center }
+header img { width: 40px; height: 40px; margin: -4px }
+.words { align-self: center; padding-bottom: 5vh }
+.words p { font-size: clamp(19px, 1.6vw, 24px); line-height: 1.4; max-width: 30em; margin: 28px 0 32px }
+.deck { align-self: center; min-width: 0 }
+.songs { display: flex; gap: 6px 26px; flex-wrap: wrap; font-size: 22px; margin-bottom: 14px }
+.songs button { min-height: 32px; border-bottom: 3px solid transparent; opacity: .72 }
+.songs [aria-pressed=true] { opacity: 1; border-color: var(--ink) }
+.disc { position: relative; aspect-ratio: 1 }
+canvas { width: 100%; height: 100%; display: block }
+#play { position: absolute; inset: 0; margin: auto; width: 19%; height: 19%; border-radius: 50%; background: var(--sleeve); transition: background-color .3s; display: grid; place-items: center }
+#play:focus-visible { outline-color: #fff; border-radius: 50% }
+#play svg { width: 40% }
+.keys { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; margin-top: 16px; font-size: 20px; color: #fff }
+.keys button { height: 58px; background: var(--ink); border-radius: 6px; touch-action: none; user-select: none; -webkit-user-select: none }
+.keys button.on { background: #fff; color: var(--ink) }
+.keys button:focus-visible { outline-color: var(--ink) }
+.hint { display: flex; justify-content: space-between; gap: 16px; margin-top: 10px; font-size: 17px; min-height: 26px }
+#clear { text-decoration: underline; text-underline-offset: 4px }
+[hidden] { visibility: hidden }
+
+.use { color: var(--cream) }
+.stages { display: grid; grid-template-columns: repeat(3, 1fr); gap: clamp(28px, 4vw, 64px); margin-top: 64px }
+.stages svg { width: 100%; display: block; margin-bottom: 24px }
+.stages p { margin-top: 8px }
+.fit { background: var(--yellow); display: grid; grid-template-columns: 1.5fr 1fr; gap: 56px clamp(32px, 7vw, 120px) }
+.fit ul { list-style: none; padding: 0; margin-top: 28px }
+.good li { font-size: clamp(25px, 2.7vw, 42px); line-height: 1.12; font-stretch: 75%; font-weight: 600; padding: 13px 0 }
+.bad { align-self: end }
+.bad li { padding: 7px 0 }
+.app { background: var(--cream); display: grid; grid-template-columns: minmax(0, 420px) 1fr; gap: clamp(32px, 7vw, 120px); align-items: center }
+.app img { width: 100%; height: auto; display: block; border-radius: 14px }
+.app dl { display: grid; gap: 24px; margin-top: 40px; max-width: 34em }
+.app dt { font-weight: 700; font-stretch: 75%; font-size: 25px; line-height: 1.2 }
+.app dd { margin: 4px 0 0 }
+.get { background: var(--coral) }
+.get p { max-width: 38em; margin: 24px 0 }
+pre { background: var(--ink); color: #fff; font: 16px/1.75 ui-monospace, Menlo, monospace; padding: 26px 28px; border-radius: 10px; overflow-x: auto; scrollbar-width: none; margin: 32px 0 }
+footer { color: var(--cream); padding: 36px var(--edge); display: flex; flex-wrap: wrap; gap: 8px 32px; font-size: 16px }
+
+@media (max-width: 900px) {
+  .sleeve { grid-template: none / minmax(0, 1fr); gap: 24px }
+  .words { padding: 12px 0 }
+  .words p { margin: 18px 0 22px }
+  .stages, .fit, .app { grid-template-columns: minmax(0, 1fr) }
+  .app img { max-width: 360px }
+}
+@media (hover: none) { .typed { display: none } }
+@media (hover: hover) { .tapped { display: none } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important } }
+</style>
+
+<div class="sleeve">
+  <header><span><img src="icon.svg" alt="">Clipsmith</span><a href="https://github.com/alejandro-sg/clipsmith">GitHub</a></header>
+  <div class="words">
+    <h1>Drums and pads to play over</h1>
+    <p>Describe a part and Clipsmith writes it as a MIDI clip for Ableton Live. Use it as a base, so you can start on your own instrument now and record the real parts later.</p>
+    <a class="button" href="#get">Get Clipsmith</a>
+  </div>
+  <div class="deck">
+    <div class="songs" id="songs" role="group" aria-label="Example"></div>
+    <div class="disc">
+      <canvas id="disc" role="img"></canvas>
+      <button id="play" aria-label="Play"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="shape" fill="#1A171F" d="M6 3l16 9-16 9z"/></svg></button>
+    </div>
+    <div class="keys" id="keys" role="group" aria-label="Your part"></div>
+    <div class="hint"><span id="hint" role="status"></span><button id="clear" hidden>Clear my part</button></div>
+  </div>
+</div>
+
+<main>
+<section class="use">
+  <h2>A stand-in until you record the real thing</h2>
+  <div class="stages">
+    <div><svg viewBox="0 0 400 268" role="img" aria-label="Drum and pad clips, with an empty track below"><rect x="0" y="25.3" width="5" height="18.2" fill="#F28C69"/><rect x="0" y="50.7" width="12" height="18.2" fill="#F28C69"/><rect x="0" y="0.0" width="18" height="18.2" fill="#F28C69"/><rect x="12" y="25.3" width="5" height="18.2" fill="#F28C69"/><rect x="25" y="25.3" width="5" height="18.2" fill="#F28C69"/><rect x="25" y="50.7" width="18" height="18.2" fill="#F28C69"/><rect x="25" y="0.0" width="18" height="18.2" fill="#F28C69"/><rect x="38" y="25.3" width="5" height="18.2" fill="#F28C69"/><rect x="50" y="25.3" width="5" height="18.2" fill="#F28C69"/><rect x="50" y="50.7" width="12" height="18.2" fill="#F28C69"/><rect x="50" y="0.0" width="24" height="18.2" fill="#F28C69"/><rect x="62" y="25.3" width="5" height="18.2" fill="#F28C69"/><rect x="69" y="25.3" width="5" height="18.2" fill="#F28C69"/><rect x="75" y="25.3" width="5" height="18.2" fill="#F28C69"/><rect x="75" y="50.7" width="12" height="18.2" fill="#F28C69"/><rect x="75" y="0.0" width="24" height="18.2" fill="#F28C69"/><rect x="88" y="25.3" width="5" height="18.2" fill="#F28C69"/><rect x="100" y="25.3" width="5" height="18.2" fill="#F28C69"/><rect x="100" y="50.7" width="12" height="18.2" fill="#F28C69"/><rect x="100" y="0.0" width="18" height="18.2" fill="#F28C69"/><rect x="112" y="25.3" width="5" height="18.2" fill="#F28C69"/><rect x="125" y="25.3" width="5" height="18.2" fill="#F28C69"/><rect x="125" y="50.7" width="12" height="18.2" fill="#F28C69"/><rect x="125" y="0.0" width="18" height="18.2" fill="#F28C69"/><rect x="138" y="25.3" width="5" height="18.2" fill="#F28C69"/><rect x="150" y="25.3" width="5" height="18.2" fill="#F28C69"/><rect x="150" y="50.7" width="12" height="18.2" fill="#F28C69"/><rect x="150" y="0.0" width="24" height="18.2" fill="#F28C69"/><rect x="162" y="25.3" width="5" height="18.2" fill="#F28C69"/><rect x="169" y="25.3" width="5" height="18.2" fill="#F28C69"/><rect x="175" y="25.3" width="5" height="18.2" fill="#F28C69"/><rect x="175" y="50.7" width="12" height="18.2" fill="#F28C69"/><rect x="175" y="0.0" width="24" height="18.2" fill="#F28C69"/><rect x="188" y="25.3" width="5" height="18.2" fill="#F28C69"/><rect x="200" y="25.3" width="5" height="18.2" fill="#F28C69"/><rect x="200" y="50.7" width="12" height="18.2" fill="#F28C69"/><rect x="200" y="0.0" width="18" height="18.2" fill="#F28C69"/><rect x="212" y="25.3" width="5" height="18.2" fill="#F28C69"/><rect x="225" y="25.3" width="5" height="18.2" fill="#F28C69"/><rect x="225" y="50.7" width="18" height="18.2" fill="#F28C69"/><rect x="225" y="0.0" width="18" height="18.2" fill="#F28C69"/><rect x="238" y="25.3" width="5" height="18.2" fill="#F28C69"/><rect x="250" y="25.3" width="5" height="18.2" fill="#F28C69"/><rect x="250" y="50.7" width="12" height="18.2" fill="#F28C69"/><rect x="250" y="0.0" width="24" height="18.2" fill="#F28C69"/><rect x="262" y="25.3" width="5" height="18.2" fill="#F28C69"/><rect x="269" y="25.3" width="5" height="18.2" fill="#F28C69"/><rect x="275" y="25.3" width="5" height="18.2" fill="#F28C69"/><rect x="275" y="50.7" width="12" height="18.2" fill="#F28C69"/><rect x="275" y="0.0" width="24" height="18.2" fill="#F28C69"/><rect x="288" y="25.3" width="5" height="18.2" fill="#F28C69"/><rect x="300" y="25.3" width="5" height="18.2" fill="#F28C69"/><rect x="300" y="50.7" width="18" height="18.2" fill="#F28C69"/><rect x="300" y="0.0" width="18" height="18.2" fill="#F28C69"/><rect x="312" y="25.3" width="5" height="18.2" fill="#F28C69"/><rect x="325" y="25.3" width="5" height="18.2" fill="#F28C69"/><rect x="325" y="50.7" width="12" height="18.2" fill="#F28C69"/><rect x="325" y="0.0" width="24" height="18.2" fill="#F28C69"/><rect x="338" y="25.3" width="5" height="18.2" fill="#F28C69"/><rect x="344" y="25.3" width="5" height="18.2" fill="#F28C69"/><rect x="350" y="25.3" width="5" height="18.2" fill="#F28C69"/><rect x="350" y="50.7" width="12" height="18.2" fill="#F28C69"/><rect x="350" y="0.0" width="24" height="18.2" fill="#F28C69"/><rect x="362" y="25.3" width="5" height="18.2" fill="#F28C69"/><rect x="375" y="25.3" width="5" height="18.2" fill="#F28C69"/><rect x="375" y="50.7" width="12" height="18.2" fill="#F28C69"/><rect x="375" y="0.0" width="24" height="18.2" fill="#F28C69"/><rect x="388" y="25.3" width="5" height="18.2" fill="#F28C69"/><rect x="0" y="119.8" width="12" height="3.4" fill="#ABBAF5"/><rect x="0" y="129.2" width="43" height="3.4" fill="#ABBAF5"/><rect x="0" y="157.8" width="49" height="3.4" fill="#ABBAF5"/><rect x="0" y="138.8" width="49" height="3.4" fill="#ABBAF5"/><rect x="12" y="105.5" width="12" height="3.4" fill="#ABBAF5"/><rect x="25" y="96.0" width="12" height="3.4" fill="#ABBAF5"/><rect x="38" y="105.5" width="12" height="3.4" fill="#ABBAF5"/><rect x="50" y="124.5" width="12" height="3.4" fill="#ABBAF5"/><rect x="50" y="134.0" width="43" height="3.4" fill="#ABBAF5"/><rect x="50" y="153.0" width="49" height="3.4" fill="#ABBAF5"/><rect x="50" y="148.2" width="49" height="3.4" fill="#ABBAF5"/><rect x="62" y="115.0" width="12" height="3.4" fill="#ABBAF5"/><rect x="75" y="100.8" width="12" height="3.4" fill="#ABBAF5"/><rect x="88" y="115.0" width="12" height="3.4" fill="#ABBAF5"/><rect x="100" y="110.2" width="12" height="3.4" fill="#ABBAF5"/><rect x="100" y="119.8" width="24" height="3.4" fill="#ABBAF5"/><rect x="100" y="167.2" width="49" height="3.4" fill="#ABBAF5"/><rect x="100" y="143.5" width="49" height="3.4" fill="#ABBAF5"/><rect x="112" y="100.8" width="12" height="3.4" fill="#ABBAF5"/><rect x="125" y="119.8" width="12" height="3.4" fill="#ABBAF5"/><rect x="138" y="100.8" width="12" height="3.4" fill="#ABBAF5"/><rect x="150" y="115.0" width="12" height="3.4" fill="#ABBAF5"/><rect x="150" y="124.5" width="43" height="3.4" fill="#ABBAF5"/><rect x="150" y="162.5" width="49" height="3.4" fill="#ABBAF5"/><rect x="150" y="134.0" width="49" height="3.4" fill="#ABBAF5"/><rect x="162" y="100.8" width="12" height="3.4" fill="#ABBAF5"/><rect x="175" y="110.2" width="12" height="3.4" fill="#ABBAF5"/><rect x="188" y="100.8" width="12" height="3.4" fill="#ABBAF5"/><rect x="200" y="119.8" width="12" height="3.4" fill="#ABBAF5"/><rect x="200" y="129.2" width="43" height="3.4" fill="#ABBAF5"/><rect x="200" y="157.8" width="49" height="3.4" fill="#ABBAF5"/><rect x="200" y="138.8" width="49" height="3.4" fill="#ABBAF5"/><rect x="212" y="105.5" width="12" height="3.4" fill="#ABBAF5"/><rect x="225" y="96.0" width="12" height="3.4" fill="#ABBAF5"/><rect x="238" y="105.5" width="12" height="3.4" fill="#ABBAF5"/><rect x="250" y="115.0" width="12" height="3.4" fill="#ABBAF5"/><rect x="250" y="153.0" width="49" height="3.4" fill="#ABBAF5"/><rect x="250" y="148.2" width="49" height="3.4" fill="#ABBAF5"/><rect x="250" y="134.0" width="49" height="3.4" fill="#ABBAF5"/><rect x="262" y="100.8" width="12" height="3.4" fill="#ABBAF5"/><rect x="275" y="100.8" width="12" height="3.4" fill="#ABBAF5"/><rect x="288" y="100.8" width="12" height="3.4" fill="#ABBAF5"/><rect x="300" y="110.2" width="12" height="3.4" fill="#ABBAF5"/><rect x="300" y="119.8" width="24" height="3.4" fill="#ABBAF5"/><rect x="300" y="167.2" width="49" height="3.4" fill="#ABBAF5"/><rect x="300" y="143.5" width="49" height="3.4" fill="#ABBAF5"/><rect x="312" y="100.8" width="12" height="3.4" fill="#ABBAF5"/><rect x="325" y="119.8" width="12" height="3.4" fill="#ABBAF5"/><rect x="338" y="100.8" width="12" height="3.4" fill="#ABBAF5"/><rect x="350" y="100.8" width="12" height="3.4" fill="#ABBAF5"/><rect x="350" y="124.5" width="43" height="3.4" fill="#ABBAF5"/><rect x="350" y="162.5" width="49" height="3.4" fill="#ABBAF5"/><rect x="350" y="134.0" width="49" height="3.4" fill="#ABBAF5"/><rect x="362" y="110.2" width="12" height="3.4" fill="#ABBAF5"/><rect x="375" y="100.8" width="12" height="3.4" fill="#ABBAF5"/><rect x="388" y="110.2" width="12" height="3.4" fill="#ABBAF5"/><rect x="1" y="193" width="398" height="74" fill="none" stroke="#E8E0CF" stroke-opacity=".45" stroke-width="2" stroke-dasharray="6 6"/></svg><h3>Make the base</h3><p>Ask for a beat and a pad. Keep the takes that suit your idea and drag them into Live.</p></div>
+    <div><svg viewBox="0 0 400 268" role="img" aria-label="The same clips with a recorded part below"><rect x="0" y="25.3" width="5" height="18.2" fill="#F28C69"/><rect x="0" y="50.7" width="12" height="18.2" fill="#F28C69"/><rect x="0" y="0.0" width="18" height="18.2" fill="#F28C69"/><rect x="12" y="25.3" width="5" height="18.2" fill="#F28C69"/><rect x="25" y="25.3" width="5" height="18.2" fill="#F28C69"/><rect x="25" y="50.7" width="18" height="18.2" fill="#F28C69"/><rect x="25" y="0.0" width="18" height="18.2" fill="#F28C69"/><rect x="38" y="25.3" width="5" height="18.2" fill="#F28C69"/><rect x="50" y="25.3" width="5" height="18.2" fill="#F28C69"/><rect x="50" y="50.7" width="12" height="18.2" fill="#F28C69"/><rect x="50" y="0.0" width="24" height="18.2" fill="#F28C69"/><rect x="62" y="25.3" width="5" height="18.2" fill="#F28C69"/><rect x="69" y="25.3" width="5" height="18.2" fill="#F28C69"/><rect x="75" y="25.3" width="5" height="18.2" fill="#F28C69"/><rect x="75" y="50.7" width="12" height="18.2" fill="#F28C69"/><rect x="75" y="0.0" width="24" height="18.2" fill="#F28C69"/><rect x="88" y="25.3" width="5" height="18.2" fill="#F28C69"/><rect x="100" y="25.3" width="5" height="18.2" fill="#F28C69"/><rect x="100" y="50.7" width="12" height="18.2" fill="#F28C69"/><rect x="100" y="0.0" width="18" height="18.2" fill="#F28C69"/><rect x="112" y="25.3" width="5" height="18.2" fill="#F28C69"/><rect x="125" y="25.3" width="5" height="18.2" fill="#F28C69"/><rect x="125" y="50.7" width="12" height="18.2" fill="#F28C69"/><rect x="125" y="0.0" width="18" height="18.2" fill="#F28C69"/><rect x="138" y="25.3" width="5" height="18.2" fill="#F28C69"/><rect x="150" y="25.3" width="5" height="18.2" fill="#F28C69"/><rect x="150" y="50.7" width="12" height="18.2" fill="#F28C69"/><rect x="150" y="0.0" width="24" height="18.2" fill="#F28C69"/><rect x="162" y="25.3" width="5" height="18.2" fill="#F28C69"/><rect x="169" y="25.3" width="5" height="18.2" fill="#F28C69"/><rect x="175" y="25.3" width="5" height="18.2" fill="#F28C69"/><rect x="175" y="50.7" width="12" height="18.2" fill="#F28C69"/><rect x="175" y="0.0" width="24" height="18.2" fill="#F28C69"/><rect x="188" y="25.3" width="5" height="18.2" fill="#F28C69"/><rect x="200" y="25.3" width="5" height="18.2" fill="#F28C69"/><rect x="200" y="50.7" width="12" height="18.2" fill="#F28C69"/><rect x="200" y="0.0" width="18" height="18.2" fill="#F28C69"/><rect x="212" y="25.3" width="5" height="18.2" fill="#F28C69"/><rect x="225" y="25.3" width="5" height="18.2" fill="#F28C69"/><rect x="225" y="50.7" width="18" height="18.2" fill="#F28C69"/><rect x="225" y="0.0" width="18" height="18.2" fill="#F28C69"/><rect x="238" y="25.3" width="5" height="18.2" fill="#F28C69"/><rect x="250" y="25.3" width="5" height="18.2" fill="#F28C69"/><rect x="250" y="50.7" width="12" height="18.2" fill="#F28C69"/><rect x="250" y="0.0" width="24" height="18.2" fill="#F28C69"/><rect x="262" y="25.3" width="5" height="18.2" fill="#F28C69"/><rect x="269" y="25.3" width="5" height="18.2" fill="#F28C69"/><rect x="275" y="25.3" width="5" height="18.2" fill="#F28C69"/><rect x="275" y="50.7" width="12" height="18.2" fill="#F28C69"/><rect x="275" y="0.0" width="24" height="18.2" fill="#F28C69"/><rect x="288" y="25.3" width="5" height="18.2" fill="#F28C69"/><rect x="300" y="25.3" width="5" height="18.2" fill="#F28C69"/><rect x="300" y="50.7" width="18" height="18.2" fill="#F28C69"/><rect x="300" y="0.0" width="18" height="18.2" fill="#F28C69"/><rect x="312" y="25.3" width="5" height="18.2" fill="#F28C69"/><rect x="325" y="25.3" width="5" height="18.2" fill="#F28C69"/><rect x="325" y="50.7" width="12" height="18.2" fill="#F28C69"/><rect x="325" y="0.0" width="24" height="18.2" fill="#F28C69"/><rect x="338" y="25.3" width="5" height="18.2" fill="#F28C69"/><rect x="344" y="25.3" width="5" height="18.2" fill="#F28C69"/><rect x="350" y="25.3" width="5" height="18.2" fill="#F28C69"/><rect x="350" y="50.7" width="12" height="18.2" fill="#F28C69"/><rect x="350" y="0.0" width="24" height="18.2" fill="#F28C69"/><rect x="362" y="25.3" width="5" height="18.2" fill="#F28C69"/><rect x="375" y="25.3" width="5" height="18.2" fill="#F28C69"/><rect x="375" y="50.7" width="12" height="18.2" fill="#F28C69"/><rect x="375" y="0.0" width="24" height="18.2" fill="#F28C69"/><rect x="388" y="25.3" width="5" height="18.2" fill="#F28C69"/><rect x="0" y="119.8" width="12" height="3.4" fill="#ABBAF5"/><rect x="0" y="129.2" width="43" height="3.4" fill="#ABBAF5"/><rect x="0" y="157.8" width="49" height="3.4" fill="#ABBAF5"/><rect x="0" y="138.8" width="49" height="3.4" fill="#ABBAF5"/><rect x="12" y="105.5" width="12" height="3.4" fill="#ABBAF5"/><rect x="25" y="96.0" width="12" height="3.4" fill="#ABBAF5"/><rect x="38" y="105.5" width="12" height="3.4" fill="#ABBAF5"/><rect x="50" y="124.5" width="12" height="3.4" fill="#ABBAF5"/><rect x="50" y="134.0" width="43" height="3.4" fill="#ABBAF5"/><rect x="50" y="153.0" width="49" height="3.4" fill="#ABBAF5"/><rect x="50" y="148.2" width="49" height="3.4" fill="#ABBAF5"/><rect x="62" y="115.0" width="12" height="3.4" fill="#ABBAF5"/><rect x="75" y="100.8" width="12" height="3.4" fill="#ABBAF5"/><rect x="88" y="115.0" width="12" height="3.4" fill="#ABBAF5"/><rect x="100" y="110.2" width="12" height="3.4" fill="#ABBAF5"/><rect x="100" y="119.8" width="24" height="3.4" fill="#ABBAF5"/><rect x="100" y="167.2" width="49" height="3.4" fill="#ABBAF5"/><rect x="100" y="143.5" width="49" height="3.4" fill="#ABBAF5"/><rect x="112" y="100.8" width="12" height="3.4" fill="#ABBAF5"/><rect x="125" y="119.8" width="12" height="3.4" fill="#ABBAF5"/><rect x="138" y="100.8" width="12" height="3.4" fill="#ABBAF5"/><rect x="150" y="115.0" width="12" height="3.4" fill="#ABBAF5"/><rect x="150" y="124.5" width="43" height="3.4" fill="#ABBAF5"/><rect x="150" y="162.5" width="49" height="3.4" fill="#ABBAF5"/><rect x="150" y="134.0" width="49" height="3.4" fill="#ABBAF5"/><rect x="162" y="100.8" width="12" height="3.4" fill="#ABBAF5"/><rect x="175" y="110.2" width="12" height="3.4" fill="#ABBAF5"/><rect x="188" y="100.8" width="12" height="3.4" fill="#ABBAF5"/><rect x="200" y="119.8" width="12" height="3.4" fill="#ABBAF5"/><rect x="200" y="129.2" width="43" height="3.4" fill="#ABBAF5"/><rect x="200" y="157.8" width="49" height="3.4" fill="#ABBAF5"/><rect x="200" y="138.8" width="49" height="3.4" fill="#ABBAF5"/><rect x="212" y="105.5" width="12" height="3.4" fill="#ABBAF5"/><rect x="225" y="96.0" width="12" height="3.4" fill="#ABBAF5"/><rect x="238" y="105.5" width="12" height="3.4" fill="#ABBAF5"/><rect x="250" y="115.0" width="12" height="3.4" fill="#ABBAF5"/><rect x="250" y="153.0" width="49" height="3.4" fill="#ABBAF5"/><rect x="250" y="148.2" width="49" height="3.4" fill="#ABBAF5"/><rect x="250" y="134.0" width="49" height="3.4" fill="#ABBAF5"/><rect x="262" y="100.8" width="12" height="3.4" fill="#ABBAF5"/><rect x="275" y="100.8" width="12" height="3.4" fill="#ABBAF5"/><rect x="288" y="100.8" width="12" height="3.4" fill="#ABBAF5"/><rect x="300" y="110.2" width="12" height="3.4" fill="#ABBAF5"/><rect x="300" y="119.8" width="24" height="3.4" fill="#ABBAF5"/><rect x="300" y="167.2" width="49" height="3.4" fill="#ABBAF5"/><rect x="300" y="143.5" width="49" height="3.4" fill="#ABBAF5"/><rect x="312" y="100.8" width="12" height="3.4" fill="#ABBAF5"/><rect x="325" y="119.8" width="12" height="3.4" fill="#ABBAF5"/><rect x="338" y="100.8" width="12" height="3.4" fill="#ABBAF5"/><rect x="350" y="100.8" width="12" height="3.4" fill="#ABBAF5"/><rect x="350" y="124.5" width="43" height="3.4" fill="#ABBAF5"/><rect x="350" y="162.5" width="49" height="3.4" fill="#ABBAF5"/><rect x="350" y="134.0" width="49" height="3.4" fill="#ABBAF5"/><rect x="362" y="110.2" width="12" height="3.4" fill="#ABBAF5"/><rect x="375" y="100.8" width="12" height="3.4" fill="#ABBAF5"/><rect x="388" y="110.2" width="12" height="3.4" fill="#ABBAF5"/><rect x="0" y="222" width="3" height="15" fill="#fff"/><rect x="5" y="220" width="3" height="20" fill="#fff"/><rect x="10" y="216" width="3" height="27" fill="#fff"/><rect x="15" y="215" width="3" height="30" fill="#fff"/><rect x="20" y="214" width="3" height="33" fill="#fff"/><rect x="25" y="210" width="3" height="39" fill="#fff"/><rect x="30" y="206" width="3" height="48" fill="#fff"/><rect x="35" y="206" width="3" height="48" fill="#fff"/><rect x="40" y="206" width="3" height="48" fill="#fff"/><rect x="45" y="209" width="3" height="41" fill="#fff"/><rect x="50" y="208" width="3" height="44" fill="#fff"/><rect x="55" y="210" width="3" height="40" fill="#fff"/><rect x="60" y="212" width="3" height="36" fill="#fff"/><rect x="65" y="213" width="3" height="33" fill="#fff"/><rect x="70" y="214" width="3" height="32" fill="#fff"/><rect x="75" y="212" width="3" height="35" fill="#fff"/><rect x="80" y="215" width="3" height="31" fill="#fff"/><rect x="85" y="217" width="3" height="27" fill="#fff"/><rect x="90" y="218" width="3" height="23" fill="#fff"/><rect x="95" y="222" width="3" height="17" fill="#fff"/><rect x="100" y="221" width="3" height="19" fill="#fff"/><rect x="105" y="217" width="3" height="27" fill="#fff"/><rect x="110" y="213" width="3" height="33" fill="#fff"/><rect x="115" y="210" width="3" height="39" fill="#fff"/><rect x="120" y="208" width="3" height="44" fill="#fff"/><rect x="125" y="211" width="3" height="37" fill="#fff"/><rect x="130" y="207" width="3" height="45" fill="#fff"/><rect x="135" y="206" width="3" height="47" fill="#fff"/><rect x="140" y="207" width="3" height="45" fill="#fff"/><rect x="145" y="210" width="3" height="41" fill="#fff"/><rect x="150" y="208" width="3" height="43" fill="#fff"/><rect x="155" y="212" width="3" height="37" fill="#fff"/><rect x="160" y="208" width="3" height="44" fill="#fff"/><rect x="165" y="210" width="3" height="40" fill="#fff"/><rect x="170" y="213" width="3" height="34" fill="#fff"/><rect x="175" y="216" width="3" height="28" fill="#fff"/><rect x="180" y="215" width="3" height="30" fill="#fff"/><rect x="185" y="218" width="3" height="24" fill="#fff"/><rect x="190" y="219" width="3" height="22" fill="#fff"/><rect x="195" y="221" width="3" height="18" fill="#fff"/><rect x="200" y="218" width="3" height="23" fill="#fff"/><rect x="205" y="216" width="3" height="28" fill="#fff"/><rect x="210" y="212" width="3" height="35" fill="#fff"/><rect x="215" y="211" width="3" height="37" fill="#fff"/><rect x="220" y="211" width="3" height="37" fill="#fff"/><rect x="225" y="209" width="3" height="41" fill="#fff"/><rect x="230" y="205" width="3" height="49" fill="#fff"/><rect x="235" y="210" width="3" height="40" fill="#fff"/><rect x="240" y="210" width="3" height="40" fill="#fff"/><rect x="245" y="207" width="3" height="46" fill="#fff"/><rect x="250" y="210" width="3" height="40" fill="#fff"/><rect x="255" y="209" width="3" height="41" fill="#fff"/><rect x="260" y="211" width="3" height="38" fill="#fff"/><rect x="265" y="213" width="3" height="34" fill="#fff"/><rect x="270" y="212" width="3" height="36" fill="#fff"/><rect x="275" y="217" width="3" height="26" fill="#fff"/><rect x="280" y="218" width="3" height="24" fill="#fff"/><rect x="285" y="220" width="3" height="20" fill="#fff"/><rect x="290" y="221" width="3" height="19" fill="#fff"/><rect x="295" y="221" width="3" height="17" fill="#fff"/><rect x="300" y="217" width="3" height="26" fill="#fff"/><rect x="305" y="213" width="3" height="34" fill="#fff"/><rect x="310" y="213" width="3" height="35" fill="#fff"/><rect x="315" y="209" width="3" height="41" fill="#fff"/><rect x="320" y="206" width="3" height="48" fill="#fff"/><rect x="325" y="210" width="3" height="40" fill="#fff"/><rect x="330" y="210" width="3" height="41" fill="#fff"/><rect x="335" y="209" width="3" height="43" fill="#fff"/><rect x="340" y="205" width="3" height="49" fill="#fff"/><rect x="345" y="207" width="3" height="46" fill="#fff"/><rect x="350" y="210" width="3" height="39" fill="#fff"/><rect x="355" y="211" width="3" height="38" fill="#fff"/><rect x="360" y="213" width="3" height="34" fill="#fff"/><rect x="365" y="213" width="3" height="33" fill="#fff"/><rect x="370" y="217" width="3" height="26" fill="#fff"/><rect x="375" y="216" width="3" height="28" fill="#fff"/><rect x="380" y="217" width="3" height="26" fill="#fff"/><rect x="385" y="219" width="3" height="22" fill="#fff"/><rect x="390" y="221" width="3" height="18" fill="#fff"/><rect x="395" y="219" width="3" height="23" fill="#fff"/></svg><h3>Play your part</h3><p>Write and record your guitar, bass or vocals with something behind you.</p></div>
+    <div><svg viewBox="0 0 400 268" role="img" aria-label="Three recorded parts"><rect x="0" y="9" width="3" height="57" fill="#F28C69"/><rect x="5" y="31" width="3" height="14" fill="#F28C69"/><rect x="10" y="30" width="3" height="17" fill="#F28C69"/><rect x="15" y="30" width="3" height="16" fill="#F28C69"/><rect x="20" y="31" width="3" height="14" fill="#F28C69"/><rect x="25" y="10" width="3" height="56" fill="#F28C69"/><rect x="30" y="30" width="3" height="15" fill="#F28C69"/><rect x="35" y="30" width="3" height="16" fill="#F28C69"/><rect x="40" y="31" width="3" height="14" fill="#F28C69"/><rect x="45" y="31" width="3" height="13" fill="#F28C69"/><rect x="50" y="5" width="3" height="65" fill="#F28C69"/><rect x="55" y="31" width="3" height="13" fill="#F28C69"/><rect x="60" y="31" width="3" height="14" fill="#F28C69"/><rect x="65" y="30" width="3" height="17" fill="#F28C69"/><rect x="70" y="31" width="3" height="14" fill="#F28C69"/><rect x="75" y="17" width="3" height="43" fill="#F28C69"/><rect x="80" y="32" width="3" height="13" fill="#F28C69"/><rect x="85" y="31" width="3" height="13" fill="#F28C69"/><rect x="90" y="30" width="3" height="16" fill="#F28C69"/><rect x="95" y="31" width="3" height="14" fill="#F28C69"/><rect x="100" y="7" width="3" height="63" fill="#F28C69"/><rect x="105" y="32" width="3" height="13" fill="#F28C69"/><rect x="110" y="30" width="3" height="17" fill="#F28C69"/><rect x="115" y="31" width="3" height="14" fill="#F28C69"/><rect x="120" y="31" width="3" height="13" fill="#F28C69"/><rect x="125" y="16" width="3" height="44" fill="#F28C69"/><rect x="130" y="32" width="3" height="13" fill="#F28C69"/><rect x="135" y="31" width="3" height="13" fill="#F28C69"/><rect x="140" y="30" width="3" height="15" fill="#F28C69"/><rect x="145" y="31" width="3" height="13" fill="#F28C69"/><rect x="150" y="9" width="3" height="58" fill="#F28C69"/><rect x="155" y="31" width="3" height="15" fill="#F28C69"/><rect x="160" y="31" width="3" height="14" fill="#F28C69"/><rect x="165" y="30" width="3" height="17" fill="#F28C69"/><rect x="170" y="31" width="3" height="13" fill="#F28C69"/><rect x="175" y="13" width="3" height="50" fill="#F28C69"/><rect x="180" y="30" width="3" height="16" fill="#F28C69"/><rect x="185" y="31" width="3" height="14" fill="#F28C69"/><rect x="190" y="30" width="3" height="17" fill="#F28C69"/><rect x="195" y="31" width="3" height="15" fill="#F28C69"/><rect x="200" y="7" width="3" height="62" fill="#F28C69"/><rect x="205" y="31" width="3" height="14" fill="#F28C69"/><rect x="210" y="32" width="3" height="13" fill="#F28C69"/><rect x="215" y="31" width="3" height="14" fill="#F28C69"/><rect x="220" y="31" width="3" height="14" fill="#F28C69"/><rect x="225" y="10" width="3" height="55" fill="#F28C69"/><rect x="230" y="30" width="3" height="16" fill="#F28C69"/><rect x="235" y="31" width="3" height="15" fill="#F28C69"/><rect x="240" y="32" width="3" height="13" fill="#F28C69"/><rect x="245" y="31" width="3" height="14" fill="#F28C69"/><rect x="250" y="7" width="3" height="62" fill="#F28C69"/><rect x="255" y="31" width="3" height="13" fill="#F28C69"/><rect x="260" y="31" width="3" height="14" fill="#F28C69"/><rect x="265" y="30" width="3" height="16" fill="#F28C69"/><rect x="270" y="31" width="3" height="13" fill="#F28C69"/><rect x="275" y="16" width="3" height="43" fill="#F28C69"/><rect x="280" y="30" width="3" height="16" fill="#F28C69"/><rect x="285" y="31" width="3" height="15" fill="#F28C69"/><rect x="290" y="30" width="3" height="17" fill="#F28C69"/><rect x="295" y="31" width="3" height="14" fill="#F28C69"/><rect x="300" y="1" width="3" height="74" fill="#F28C69"/><rect x="305" y="30" width="3" height="15" fill="#F28C69"/><rect x="310" y="30" width="3" height="16" fill="#F28C69"/><rect x="315" y="30" width="3" height="16" fill="#F28C69"/><rect x="320" y="31" width="3" height="15" fill="#F28C69"/><rect x="325" y="16" width="3" height="44" fill="#F28C69"/><rect x="330" y="31" width="3" height="13" fill="#F28C69"/><rect x="335" y="30" width="3" height="16" fill="#F28C69"/><rect x="340" y="30" width="3" height="16" fill="#F28C69"/><rect x="345" y="30" width="3" height="16" fill="#F28C69"/><rect x="350" y="6" width="3" height="63" fill="#F28C69"/><rect x="355" y="30" width="3" height="15" fill="#F28C69"/><rect x="360" y="30" width="3" height="16" fill="#F28C69"/><rect x="365" y="30" width="3" height="15" fill="#F28C69"/><rect x="370" y="30" width="3" height="16" fill="#F28C69"/><rect x="375" y="13" width="3" height="50" fill="#F28C69"/><rect x="380" y="30" width="3" height="15" fill="#F28C69"/><rect x="385" y="30" width="3" height="15" fill="#F28C69"/><rect x="390" y="31" width="3" height="14" fill="#F28C69"/><rect x="395" y="30" width="3" height="16" fill="#F28C69"/><rect x="0" y="117" width="3" height="34" fill="#ABBAF5"/><rect x="5" y="120" width="3" height="28" fill="#ABBAF5"/><rect x="10" y="115" width="3" height="39" fill="#ABBAF5"/><rect x="15" y="114" width="3" height="41" fill="#ABBAF5"/><rect x="20" y="114" width="3" height="40" fill="#ABBAF5"/><rect x="25" y="117" width="3" height="35" fill="#ABBAF5"/><rect x="30" y="111" width="3" height="47" fill="#ABBAF5"/><rect x="35" y="115" width="3" height="39" fill="#ABBAF5"/><rect x="40" y="108" width="3" height="51" fill="#ABBAF5"/><rect x="45" y="109" width="3" height="49" fill="#ABBAF5"/><rect x="50" y="113" width="3" height="42" fill="#ABBAF5"/><rect x="55" y="111" width="3" height="45" fill="#ABBAF5"/><rect x="60" y="107" width="3" height="53" fill="#ABBAF5"/><rect x="65" y="107" width="3" height="53" fill="#ABBAF5"/><rect x="70" y="105" width="3" height="57" fill="#ABBAF5"/><rect x="75" y="104" width="3" height="61" fill="#ABBAF5"/><rect x="80" y="109" width="3" height="51" fill="#ABBAF5"/><rect x="85" y="110" width="3" height="48" fill="#ABBAF5"/><rect x="90" y="103" width="3" height="63" fill="#ABBAF5"/><rect x="95" y="110" width="3" height="49" fill="#ABBAF5"/><rect x="100" y="103" width="3" height="63" fill="#ABBAF5"/><rect x="105" y="109" width="3" height="50" fill="#ABBAF5"/><rect x="110" y="103" width="3" height="61" fill="#ABBAF5"/><rect x="115" y="104" width="3" height="61" fill="#ABBAF5"/><rect x="120" y="103" width="3" height="62" fill="#ABBAF5"/><rect x="125" y="106" width="3" height="56" fill="#ABBAF5"/><rect x="130" y="104" width="3" height="60" fill="#ABBAF5"/><rect x="135" y="110" width="3" height="49" fill="#ABBAF5"/><rect x="140" y="107" width="3" height="55" fill="#ABBAF5"/><rect x="145" y="110" width="3" height="48" fill="#ABBAF5"/><rect x="150" y="106" width="3" height="55" fill="#ABBAF5"/><rect x="155" y="108" width="3" height="52" fill="#ABBAF5"/><rect x="160" y="111" width="3" height="46" fill="#ABBAF5"/><rect x="165" y="111" width="3" height="45" fill="#ABBAF5"/><rect x="170" y="115" width="3" height="37" fill="#ABBAF5"/><rect x="175" y="116" width="3" height="36" fill="#ABBAF5"/><rect x="180" y="114" width="3" height="41" fill="#ABBAF5"/><rect x="185" y="115" width="3" height="38" fill="#ABBAF5"/><rect x="190" y="114" width="3" height="39" fill="#ABBAF5"/><rect x="195" y="117" width="3" height="35" fill="#ABBAF5"/><rect x="200" y="120" width="3" height="28" fill="#ABBAF5"/><rect x="205" y="120" width="3" height="28" fill="#ABBAF5"/><rect x="210" y="119" width="3" height="30" fill="#ABBAF5"/><rect x="215" y="121" width="3" height="26" fill="#ABBAF5"/><rect x="220" y="124" width="3" height="20" fill="#ABBAF5"/><rect x="225" y="122" width="3" height="24" fill="#ABBAF5"/><rect x="230" y="123" width="3" height="21" fill="#ABBAF5"/><rect x="235" y="126" width="3" height="16" fill="#ABBAF5"/><rect x="240" y="126" width="3" height="16" fill="#ABBAF5"/><rect x="245" y="127" width="3" height="14" fill="#ABBAF5"/><rect x="250" y="127" width="3" height="14" fill="#ABBAF5"/><rect x="255" y="129" width="3" height="11" fill="#ABBAF5"/><rect x="260" y="129" width="3" height="9" fill="#ABBAF5"/><rect x="265" y="130" width="3" height="8" fill="#ABBAF5"/><rect x="270" y="130" width="3" height="8" fill="#ABBAF5"/><rect x="275" y="131" width="3" height="6" fill="#ABBAF5"/><rect x="280" y="132" width="3" height="5" fill="#ABBAF5"/><rect x="285" y="132" width="3" height="5" fill="#ABBAF5"/><rect x="290" y="132" width="3" height="5" fill="#ABBAF5"/><rect x="295" y="132" width="3" height="4" fill="#ABBAF5"/><rect x="300" y="132" width="3" height="3" fill="#ABBAF5"/><rect x="305" y="132" width="3" height="4" fill="#ABBAF5"/><rect x="310" y="132" width="3" height="4" fill="#ABBAF5"/><rect x="315" y="132" width="3" height="3" fill="#ABBAF5"/><rect x="320" y="132" width="3" height="4" fill="#ABBAF5"/><rect x="325" y="132" width="3" height="4" fill="#ABBAF5"/><rect x="330" y="132" width="3" height="5" fill="#ABBAF5"/><rect x="335" y="131" width="3" height="6" fill="#ABBAF5"/><rect x="340" y="131" width="3" height="7" fill="#ABBAF5"/><rect x="345" y="130" width="3" height="9" fill="#ABBAF5"/><rect x="350" y="130" width="3" height="8" fill="#ABBAF5"/><rect x="355" y="128" width="3" height="12" fill="#ABBAF5"/><rect x="360" y="129" width="3" height="11" fill="#ABBAF5"/><rect x="365" y="128" width="3" height="12" fill="#ABBAF5"/><rect x="370" y="126" width="3" height="15" fill="#ABBAF5"/><rect x="375" y="126" width="3" height="16" fill="#ABBAF5"/><rect x="380" y="125" width="3" height="19" fill="#ABBAF5"/><rect x="385" y="123" width="3" height="23" fill="#ABBAF5"/><rect x="390" y="122" width="3" height="24" fill="#ABBAF5"/><rect x="395" y="123" width="3" height="21" fill="#ABBAF5"/><rect x="0" y="222" width="3" height="16" fill="#fff"/><rect x="5" y="218" width="3" height="23" fill="#fff"/><rect x="10" y="216" width="3" height="28" fill="#fff"/><rect x="15" y="212" width="3" height="35" fill="#fff"/><rect x="20" y="211" width="3" height="37" fill="#fff"/><rect x="25" y="212" width="3" height="35" fill="#fff"/><rect x="30" y="210" width="3" height="40" fill="#fff"/><rect x="35" y="206" width="3" height="49" fill="#fff"/><rect x="40" y="209" width="3" height="43" fill="#fff"/><rect x="45" y="206" width="3" height="48" fill="#fff"/><rect x="50" y="205" width="3" height="50" fill="#fff"/><rect x="55" y="208" width="3" height="44" fill="#fff"/><rect x="60" y="209" width="3" height="42" fill="#fff"/><rect x="65" y="211" width="3" height="39" fill="#fff"/><rect x="70" y="214" width="3" height="33" fill="#fff"/><rect x="75" y="212" width="3" height="35" fill="#fff"/><rect x="80" y="216" width="3" height="28" fill="#fff"/><rect x="85" y="216" width="3" height="28" fill="#fff"/><rect x="90" y="220" width="3" height="20" fill="#fff"/><rect x="95" y="220" width="3" height="20" fill="#fff"/><rect x="100" y="219" width="3" height="22" fill="#fff"/><rect x="105" y="217" width="3" height="27" fill="#fff"/><rect x="110" y="215" width="3" height="31" fill="#fff"/><rect x="115" y="214" width="3" height="32" fill="#fff"/><rect x="120" y="209" width="3" height="42" fill="#fff"/><rect x="125" y="210" width="3" height="41" fill="#fff"/><rect x="130" y="207" width="3" height="46" fill="#fff"/><rect x="135" y="210" width="3" height="40" fill="#fff"/><rect x="140" y="210" width="3" height="40" fill="#fff"/><rect x="145" y="210" width="3" height="40" fill="#fff"/><rect x="150" y="206" width="3" height="47" fill="#fff"/><rect x="155" y="211" width="3" height="38" fill="#fff"/><rect x="160" y="208" width="3" height="44" fill="#fff"/><rect x="165" y="212" width="3" height="35" fill="#fff"/><rect x="170" y="213" width="3" height="34" fill="#fff"/><rect x="175" y="216" width="3" height="29" fill="#fff"/><rect x="180" y="216" width="3" height="27" fill="#fff"/><rect x="185" y="220" width="3" height="20" fill="#fff"/><rect x="190" y="220" width="3" height="19" fill="#fff"/><rect x="195" y="221" width="3" height="19" fill="#fff"/><rect x="200" y="219" width="3" height="21" fill="#fff"/><rect x="205" y="215" width="3" height="30" fill="#fff"/><rect x="210" y="214" width="3" height="32" fill="#fff"/><rect x="215" y="212" width="3" height="36" fill="#fff"/><rect x="220" y="212" width="3" height="36" fill="#fff"/><rect x="225" y="211" width="3" height="38" fill="#fff"/><rect x="230" y="204" width="3" height="51" fill="#fff"/><rect x="235" y="205" width="3" height="50" fill="#fff"/><rect x="240" y="205" width="3" height="50" fill="#fff"/><rect x="245" y="206" width="3" height="49" fill="#fff"/><rect x="250" y="206" width="3" height="49" fill="#fff"/><rect x="255" y="212" width="3" height="37" fill="#fff"/><rect x="260" y="210" width="3" height="39" fill="#fff"/><rect x="265" y="212" width="3" height="35" fill="#fff"/><rect x="270" y="214" width="3" height="33" fill="#fff"/><rect x="275" y="214" width="3" height="32" fill="#fff"/><rect x="280" y="217" width="3" height="27" fill="#fff"/><rect x="285" y="218" width="3" height="24" fill="#fff"/><rect x="290" y="222" width="3" height="16" fill="#fff"/><rect x="295" y="220" width="3" height="19" fill="#fff"/><rect x="300" y="216" width="3" height="28" fill="#fff"/><rect x="305" y="213" width="3" height="34" fill="#fff"/><rect x="310" y="211" width="3" height="38" fill="#fff"/><rect x="315" y="208" width="3" height="44" fill="#fff"/><rect x="320" y="210" width="3" height="41" fill="#fff"/><rect x="325" y="205" width="3" height="51" fill="#fff"/><rect x="330" y="207" width="3" height="45" fill="#fff"/><rect x="335" y="206" width="3" height="48" fill="#fff"/><rect x="340" y="204" width="3" height="51" fill="#fff"/><rect x="345" y="206" width="3" height="47" fill="#fff"/><rect x="350" y="210" width="3" height="40" fill="#fff"/><rect x="355" y="211" width="3" height="37" fill="#fff"/><rect x="360" y="212" width="3" height="35" fill="#fff"/><rect x="365" y="212" width="3" height="35" fill="#fff"/><rect x="370" y="213" width="3" height="35" fill="#fff"/><rect x="375" y="215" width="3" height="30" fill="#fff"/><rect x="380" y="219" width="3" height="23" fill="#fff"/><rect x="385" y="220" width="3" height="19" fill="#fff"/><rect x="390" y="221" width="3" height="18" fill="#fff"/><rect x="395" y="221" width="3" height="19" fill="#fff"/></svg><h3>Replace the base</h3><p>Record real drums and keys over the clips, once the song has a shape.</p></div>
+  </div>
+</section>
+
+<section class="fit">
+  <div class="good">
+    <h2>Good for</h2>
+    <ul>
+      <li>Putting a beat under a riff before you forget it</li>
+      <li>Trying a melody over a slow pad</li>
+      <li>Practising in 5/4 or 7/8</li>
+      <li>Showing your drummer the kind of part you mean</li>
+    </ul>
+  </div>
+  <div class="bad">
+    <h3>Not for</h3>
+    <ul>
+      <li>Final parts. They’re sketches, with simple accents.</li>
+      <li>Whole songs. A clip is 1 to 8 bars.</li>
+      <li>Every genre. It’s set up for indie and alt rock, prog rock and dream pop.</li>
+    </ul>
+  </div>
+</section>
+
+<section class="app">
+  <img src="app.png" width="880" height="1432" loading="lazy" alt="The Clipsmith window: a request for indie rock drums, 4 bars of 4/4 at 120 BPM, above a round drawing of the take that is playing.">
+  <div>
+    <h2>Each take is a record</h2>
+    <dl>
+      <div><dt>Ask in a sentence</dt><dd>Pick the instrument, then click a word to change the style, key, length, meter or tempo.</dd></div>
+      <div><dt>Shape it</dt><dd>One turn is the whole loop. Click a ring to mute that drum or note. Turn the rim to move where the loop starts.</dd></div>
+      <div><dt>Drag it into Live</dt><dd>It’s a normal MIDI clip, so you can edit every note and use your own sounds.</dd></div>
+      <div><dt>It stays on your Mac</dt><dd>The model runs on your computer. There’s no account, and your ideas aren’t uploaded.</dd></div>
+    </dl>
+  </div>
+</section>
+
+<section class="get" id="get">
+  <h2>Get Clipsmith</h2>
+  <p>You build it yourself for now, in Terminal. It needs an Apple silicon Mac with macOS 15 or later, Apple’s Command Line Tools and <a href="https://brew.sh">Homebrew</a>. The model is a 1.84 GB download.</p>
+<pre tabindex="0"><code>brew install llama.cpp uv
+git clone https://github.com/alejandro-sg/clipsmith.git
+cd clipsmith
+uv run python -m clipsmith fetch
+scripts/build.sh
+open build/Clipsmith.app</code></pre>
+  <a class="button" href="https://github.com/alejandro-sg/clipsmith">View on GitHub</a>
+</section>
+</main>
+<footer><span>Built with Llama</span><a href="https://github.com/slSeanWU/MIDI-LLM">Music model: MIDI-LLM</a><span>Not affiliated with Ableton</span></footer>
+
+<script>
+// Real takes made by Clipsmith, unedited. Notes are [start, length, pitch, velocity], 48 to a beat.
+const takes = [{"beats":16.0,"notes":[[0,12,38,120],[0,24,36,115],[0,36,51,107],[24,12,38,102],[48,12,38,113],[48,36,36,111],[48,36,51,104],[72,12,38,102],[96,12,38,112],[96,24,36,109],[96,48,51,103],[120,12,38,104],[132,12,38,92],[144,12,38,115],[144,24,36,114],[144,48,51,103],[168,12,38,103],[192,12,38,118],[192,24,36,113],[192,36,51,101],[216,12,38,101],[240,12,38,113],[240,24,36,108],[240,36,51,97],[264,12,38,102],[288,12,38,113],[288,24,36,116],[288,48,51,103],[312,12,38,100],[324,12,38,93],[336,12,38,108],[336,24,36,116],[336,48,51,98],[360,12,38,99],[384,12,38,119],[384,24,36,119],[384,36,51,105],[408,12,38,106],[432,12,38,109],[432,36,36,115],[432,36,51,102],[456,12,38,106],[480,12,38,110],[480,24,36,108],[480,48,51,97],[504,12,38,102],[516,12,38,96],[528,12,38,116],[528,24,36,111],[528,48,51,99],[552,12,38,104],[576,12,38,116],[576,36,36,116],[576,36,51,102],[600,12,38,104],[624,12,38,115],[624,24,36,115],[624,48,51,102],[648,12,38,99],[660,12,38,89],[672,12,38,111],[672,24,36,112],[672,48,51,101],[696,12,38,98],[720,12,38,109],[720,24,36,110],[720,48,51,97],[744,12,38,101]]},{"beats":16.0,"notes":[[0,24,74,72],[0,84,71,77],[0,96,43,73],[0,96,67,78],[24,24,79,66],[48,24,83,75],[72,24,79,66],[96,24,73,76],[96,84,69,77],[96,96,45,77],[96,96,64,74],[120,24,76,71],[144,24,81,74],[168,24,76,68],[192,24,78,72],[192,48,74,74],[192,96,38,78],[192,96,66,79],[216,24,81,66],[240,24,74,75],[264,24,81,72],[288,24,76,75],[288,84,73,71],[288,96,42,78],[288,96,69,76],[312,24,81,73],[336,24,78,71],[360,24,81,66],[384,24,74,78],[384,84,71,78],[384,96,43,77],[384,96,67,79],[408,24,79,66],[432,24,83,78],[456,24,79,68],[480,24,76,73],[480,96,45,71],[480,96,64,74],[480,96,69,76],[504,24,81,68],[528,24,81,71],[552,24,81,69],[576,24,78,77],[576,48,74,74],[576,96,38,78],[576,96,66,79],[600,24,81,73],[624,24,74,70],[648,24,81,69],[672,24,81,74],[672,84,73,76],[672,96,42,71],[672,96,69,76],[696,24,78,69],[720,24,81,73],[744,24,78,68]]},{"beats":16.0,"notes":[[0,12,36,117],[0,12,42,94],[0,12,43,108],[12,12,42,67],[12,12,43,79],[24,12,42,80],[36,12,42,71],[48,12,38,112],[48,12,41,98],[48,12,42,91],[60,12,42,67],[72,12,42,78],[72,12,43,90],[72,24,36,103],[84,12,42,67],[96,12,42,85],[108,12,42,69],[120,12,42,81],[132,12,42,70],[144,12,36,115],[144,12,38,108],[144,12,42,84],[156,12,42,68],[168,12,41,87],[168,12,42,76],[180,12,42,64],[192,12,36,116],[192,12,42,94],[192,12,43,100],[204,12,42,72],[204,12,43,81],[216,12,42,79],[228,12,42,67],[240,12,38,111],[240,12,41,98],[240,12,42,88],[252,12,42,68],[264,12,42,81],[264,12,43,92],[264,24,36,104],[276,12,41,83],[276,12,42,70],[288,12,42,86],[300,12,41,81],[300,12,42,71],[312,12,42,81],[324,12,42,66],[336,12,36,109],[336,12,38,116],[336,12,42,92],[348,12,42,66],[360,12,41,87],[360,12,42,76],[372,12,42,72],[384,12,36,115],[384,12,42,88],[384,12,43,105],[396,12,42,65],[396,12,43,84],[408,12,42,81],[420,12,41,80],[420,12,42,64],[432,12,38,114],[432,12,41,100],[432,12,42,90],[444,12,42,66],[456,12,42,74],[456,12,43,91],[456,24,36,98],[468,12,42,65],[480,12,42,85],[492,12,42,71],[504,12,42,82],[516,12,42,70],[528,12,36,113],[528,12,38,112],[528,12,42,89],[540,12,42,71],[552,12,41,93],[552,12,42,74],[564,12,42,69],[576,12,36,113],[576,12,42,91],[576,12,43,107],[588,12,42,70],[588,12,43,84],[600,12,42,80],[612,12,41,77],[612,12,42,65],[624,12,38,114],[624,12,41,103],[624,12,42,87],[636,12,42,64],[648,12,42,79],[648,12,43,86],[648,24,36,106],[660,12,41,83],[660,12,42,71],[672,12,42,84],[684,12,41,78],[684,12,42,70],[696,12,42,79],[708,12,42,69],[720,12,36,112],[720,12,38,112],[720,12,42,92],[732,12,42,69],[744,12,41,86],[744,12,42,81],[756,12,42,72]]},{"beats":16.0,"notes":[[0,24,55,96],[0,24,60,92],[0,24,67,93],[0,24,72,96],[0,48,48,95],[0,72,36,95],[0,96,43,96],[24,24,38,82],[24,24,55,78],[24,24,60,82],[24,24,67,79],[24,24,72,79],[48,24,55,94],[48,24,60,87],[48,24,67,87],[48,24,72,89],[48,48,31,91],[48,48,48,89],[72,24,38,79],[72,24,55,77],[72,24,60,76],[72,24,67,80],[72,24,72,79],[96,24,55,90],[96,24,60,91],[96,24,67,86],[96,24,72,88],[96,48,48,92],[96,72,36,88],[96,96,43,94],[120,24,55,83],[120,24,60,81],[120,24,67,78],[120,24,72,79],[144,24,48,89],[144,24,55,88],[144,24,60,86],[144,24,67,94],[144,24,72,88],[144,48,31,93],[168,12,48,77],[168,24,38,83],[168,24,55,76],[168,24,60,82],[168,24,67,83],[168,24,72,79],[180,12,48,74],[192,24,48,94],[192,24,55,94],[192,24,60,96],[192,24,67,92],[192,24,72,95],[192,72,36,97],[192,96,43,91],[216,24,48,81],[216,24,55,78],[216,24,60,81],[216,24,67,79],[216,24,72,79],[240,24,55,89],[240,24,60,94],[240,24,67,88],[240,24,72,86],[240,48,31,87],[240,48,48,94],[264,24,38,81],[264,24,55,81],[264,24,60,77],[264,24,67,81],[264,24,72,83],[288,24,55,94],[288,24,60,92],[288,24,67,87],[288,24,72,89],[288,48,36,88],[288,48,48,90],[288,72,43,87],[300,12,50,69],[312,24,52,80],[312,24,55,82],[312,24,60,83],[312,24,67,79],[312,24,72,77],[336,12,48,88],[336,24,31,86],[336,24,55,90],[336,24,60,94],[336,24,67,94],[336,24,72,92],[348,12,50,74],[360,12,33,78],[360,24,43,83],[360,24,48,79],[360,24,55,78],[360,24,60,80],[360,24,67,79],[360,24,72,81],[372,12,35,74],[384,24,48,96],[384,24,55,98],[384,24,60,93],[384,24,67,97],[384,24,72,92],[384,48,43,94],[384,72,36,91],[408,24,48,79],[408,24,55,82],[408,24,60,83],[408,24,67,76],[408,24,72,82],[432,24,48,87],[432,24,55,89],[432,24,60,93],[432,24,67,91],[432,24,72,94],[432,48,43,92],[456,12,28,82],[456,12,45,76],[456,24,48,84],[456,24,55,78],[456,24,60,81],[456,24,67,77],[456,24,72,79],[468,12,31,70],[468,12,47,73],[480,24,55,90],[480,24,60,89],[480,24,67,89],[480,24,72,88],[480,48,43,88],[480,72,36,89],[480,72,48,90],[504,24,55,84],[504,24,60,81],[504,24,67,79],[504,24,72,78],[528,24,55,90],[528,24,60,90],[528,24,67,93],[528,24,72,88],[528,48,43,86],[552,24,36,82],[552,24,48,84],[552,24,55,81],[552,24,60,82],[552,24,67,84],[552,24,72,79],[576,24,50,96],[576,24,53,96],[576,24,55,92],[576,24,62,91],[576,24,71,98],[576,48,43,90],[576,72,31,91],[600,24,50,76],[600,24,53,82],[600,24,55,77],[600,24,62,76],[600,24,71,84],[624,24,50,87],[624,24,53,93],[624,24,55,88],[624,24,62,94],[624,24,71,93],[624,48,43,93],[648,12,35,76],[648,24,50,76],[648,24,53,78],[648,24,55,80],[648,24,62,79],[648,24,71,82],[660,12,36,73],[672,24,50,89],[672,24,53,93],[672,24,55,94],[672,24,62,90],[672,24,71,91],[672,48,43,91],[672,72,31,92],[696,24,50,79],[696,24,53,84],[696,24,55,78],[696,24,62,76],[696,24,71,77],[720,24,50,88],[720,24,53,93],[720,24,55,87],[720,24,62,89],[720,24,71,92],[720,48,43,88],[744,12,35,76],[744,24,50,78],[744,24,53,76],[744,24,55,82],[744,24,62,77],[744,24,71,77],[756,12,36,72]]},{"beats":14.0,"notes":[[0,12,36,117],[0,12,38,116],[0,12,45,107],[0,12,51,105],[0,12,56,106],[0,12,57,118],[24,12,36,98],[24,12,45,91],[24,12,51,89],[24,12,56,87],[24,12,57,104],[48,12,38,115],[48,12,39,112],[48,12,45,97],[48,12,51,98],[48,12,57,116],[72,12,36,102],[72,12,38,100],[72,12,45,89],[72,12,51,94],[72,12,56,88],[72,12,57,104],[96,12,36,116],[96,12,38,112],[96,12,45,103],[96,12,51,97],[96,12,56,99],[96,12,57,111],[120,12,45,94],[120,12,57,100],[144,12,38,113],[144,12,39,109],[144,12,45,100],[144,12,49,111],[144,12,51,104],[144,12,54,101],[144,12,57,108],[168,12,36,117],[168,12,38,112],[168,12,45,100],[168,12,56,107],[168,12,57,116],[192,12,38,102],[192,12,45,87],[192,12,51,88],[192,12,57,106],[216,12,38,112],[216,12,45,98],[216,12,51,97],[216,12,54,99],[216,12,57,116],[240,12,36,103],[240,12,38,99],[240,12,45,94],[240,12,51,88],[240,12,56,91],[240,12,57,104],[264,12,36,108],[264,12,38,108],[264,12,45,100],[264,12,57,109],[288,12,38,105],[288,12,39,101],[288,12,45,90],[288,12,51,87],[288,12,54,86],[288,12,57,101],[312,12,38,111],[312,12,39,109],[312,12,45,102],[312,12,51,98],[312,12,54,98],[312,12,57,109],[336,12,36,119],[336,12,38,113],[336,12,45,102],[336,12,54,107],[336,12,57,115],[360,12,38,102],[360,12,45,93],[360,12,51,92],[360,12,54,92],[360,12,57,105],[384,12,38,108],[384,12,39,116],[384,12,45,99],[384,12,51,104],[384,12,54,101],[384,12,57,116],[408,12,36,99],[408,12,38,102],[408,12,45,94],[408,12,51,91],[408,12,54,94],[408,12,57,105],[432,12,36,114],[432,12,38,114],[432,12,45,102],[432,12,54,97],[432,12,57,115],[456,12,38,98],[456,12,45,87],[456,12,51,91],[456,12,54,87],[456,12,57,102],[468,12,38,96],[480,12,39,116],[480,12,54,101],[480,12,57,114],[492,12,38,90],[504,12,36,119],[504,12,45,105],[504,12,54,104],[504,12,57,112],[528,12,38,103],[528,12,45,92],[528,12,51,93],[528,12,54,87],[528,12,57,102],[540,12,38,92],[552,12,39,110],[552,12,45,98],[552,12,51,103],[552,12,54,100],[552,12,57,111],[576,12,36,99],[576,12,38,106],[576,12,45,87],[576,12,51,92],[576,12,54,91],[576,12,57,100],[600,12,36,109],[600,12,38,115],[600,12,45,104],[600,12,51,104],[600,12,54,96],[600,12,57,112],[624,12,38,106],[624,12,45,88],[624,12,51,92],[624,12,54,92],[624,12,57,101],[648,12,38,114],[648,12,39,110],[648,12,45,99],[648,12,54,98],[648,12,57,111]]},{"beats":14.0,"notes":[[0,12,48,96],[0,12,60,92],[0,12,64,94],[0,12,67,98],[12,12,48,72],[24,12,48,78],[36,12,48,72],[48,12,48,87],[48,12,52,94],[48,12,55,87],[48,12,60,88],[48,96,72,92],[60,12,48,70],[72,12,48,79],[84,12,48,73],[96,12,48,88],[96,12,52,92],[96,12,55,88],[96,12,60,86],[108,12,48,66],[120,12,48,78],[120,12,50,79],[132,12,48,69],[144,12,48,93],[144,12,52,93],[144,12,55,89],[144,12,60,93],[144,12,67,88],[156,12,48,73],[168,12,48,91],[168,12,60,90],[168,12,64,93],[168,12,67,93],[168,240,62,95],[180,12,48,68],[192,12,48,81],[204,12,48,67],[216,12,48,91],[216,12,52,93],[216,12,55,90],[216,12,60,88],[228,12,48,70],[240,12,48,77],[252,12,48,70],[264,12,48,90],[276,12,48,74],[276,12,52,69],[276,12,60,72],[276,12,64,74],[276,12,67,66],[288,12,48,76],[300,12,48,66],[312,12,48,90],[312,12,52,92],[312,12,55,87],[312,12,60,91],[324,12,48,72],[336,12,48,98],[336,12,60,93],[336,12,64,97],[336,12,67,91],[348,12,48,67],[360,12,48,76],[372,12,48,66],[384,12,48,90],[384,12,52,91],[384,12,55,88],[384,12,60,92],[396,12,48,73],[408,12,48,80],[420,12,48,72],[432,12,48,87],[432,12,52,89],[432,12,55,87],[432,12,60,87],[444,12,48,66],[456,12,48,78],[456,12,50,79],[468,12,48,67],[480,12,48,89],[480,12,52,91],[480,12,55,90],[480,12,60,87],[492,12,48,70],[504,12,48,93],[504,12,60,96],[504,12,64,95],[504,12,67,96],[504,168,72,95],[504,168,88,90],[504,168,91,90],[516,12,48,66],[528,12,48,82],[540,12,48,67],[552,12,48,90],[552,12,52,90],[552,12,55,86],[552,12,60,90],[564,12,48,69],[576,12,48,83],[588,12,48,68],[600,12,48,89],[612,12,48,74],[612,12,52,71],[612,12,60,68],[612,12,64,66],[612,12,67,69],[624,12,48,84],[636,12,48,73],[648,12,48,90],[648,12,52,88],[648,12,55,93],[648,12,60,86],[660,12,48,67]]}]
+const songs = [
+  { name: "Dream pop", bpm: 95, bar: 4, sleeve: "--blue", drums: takes[0], keys: takes[1], sound: "pad", scale: [62, 64, 66, 69, 71, 74, 76, 78] },
+  { name: "Indie rock", bpm: 125, bar: 4, sleeve: "--coral", drums: takes[2], keys: takes[3], sound: "piano", scale: [60, 62, 64, 67, 69, 72, 74, 76] },
+  { name: "Prog rock", bpm: 120, bar: 3.5, sleeve: "--yellow", drums: takes[4], keys: takes[5], sound: "synth", scale: [64, 67, 69, 71, 74, 76, 79, 81] },
+]
+const $ = id => document.getElementById(id), css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim()
+const color = { drums: css("--coral"), pad: css("--blue"), piano: css("--cream"), synth: css("--yellow") }
+const letters = "ASDFGHJK", grid = 12
+let song = songs[0], mine = [], held = new Map(), playing = false, audio, out, noise, startAt = 0, sent = 0, timer, flash = new Map()
+
+// Sound: simple synths, so nothing has to download
+function wake() {
+  if (!audio) {
+    audio = new AudioContext()
+    const squash = audio.createDynamicsCompressor()
+    out = audio.createGain(); out.gain.value = .75
+    out.connect(squash).connect(audio.destination)
+    noise = audio.createBuffer(1, audio.sampleRate, audio.sampleRate)
+    const d = noise.getChannelData(0)
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1
+  }
+  return audio.resume()
+}
+function env(at, peak, attack, hold, release) {
+  const g = audio.createGain()
+  g.gain.setValueAtTime(0.0001, at)
+  g.gain.linearRampToValueAtTime(peak, at + attack)
+  g.gain.setValueAtTime(peak, at + Math.max(attack, hold))
+  g.gain.exponentialRampToValueAtTime(0.0001, at + Math.max(attack, hold) + release)
+  g.connect(out)
+  return g
+}
+function osc(type, hz, at, end, to, detune = 0) {
+  const o = audio.createOscillator()
+  o.type = type; o.frequency.value = hz; o.detune.value = detune
+  o.connect(to); o.start(at); o.stop(end)
+  return o
+}
+function hiss(at, peak, release, type, hz) {
+  const s = audio.createBufferSource(), f = audio.createBiquadFilter()
+  s.buffer = noise; s.loop = true; f.type = type; f.frequency.value = hz
+  s.connect(f).connect(env(at, peak, .001, .002, release)); s.start(at); s.stop(at + release + .1)
+}
+function drum(p, v, at) {
+  if (p == 36 || p == 35) {
+    const o = osc("sine", 150, at, at + .5, env(at, v, .002, .03, .32))
+    o.frequency.setValueAtTime(150, at); o.frequency.exponentialRampToValueAtTime(46, at + .09)
+  } else if ([37, 38, 39, 40].includes(p)) {
+    hiss(at, v * .5, .17, "highpass", 1500); osc("triangle", 190, at, at + .2, env(at, v * .5, .001, .01, .1))
+  } else if ([42, 44].includes(p)) hiss(at, v * .22, .05, "highpass", 8000)
+  else if ([46, 54].includes(p)) hiss(at, v * .22, .25, "highpass", 7000)
+  else if ([49, 52, 55, 57].includes(p)) hiss(at, v * .3, 1.1, "highpass", 5000)
+  else if ([51, 53, 59].includes(p)) { hiss(at, v * .12, .35, "highpass", 9000); osc("square", 5200, at, at + .3, env(at, v * .012, .001, .01, .2)) }
+  else {
+    const hz = 70 + (p - 41) * 13, o = osc("sine", hz * 1.5, at, at + .5, env(at, v * .7, .002, .03, .28))
+    o.frequency.setValueAtTime(hz * 1.5, at); o.frequency.exponentialRampToValueAtTime(hz, at + .08)
+  }
+}
+function tone(kind, p, v, at, long) {
+  const hz = 440 * 2 ** ((p - 69) / 12), f = audio.createBiquadFilter()
+  f.type = "lowpass"
+  if (kind == "pad") {
+    f.frequency.value = 1300; f.connect(env(at, v * .1, .12, long, .7))
+    for (const d of [-9, 0, 8]) osc("sawtooth", hz, at, at + long + .9, f, d)
+  } else if (kind == "synth") {
+    f.frequency.setValueAtTime(3200, at); f.frequency.exponentialRampToValueAtTime(700, at + .25)
+    f.connect(env(at, v * .12, .004, Math.min(long, .5), .2)); osc("square", hz, at, at + long + .8, f)
+  } else if (kind == "piano") {
+    f.frequency.value = 2400; f.connect(env(at, v * .2, .003, .01, Math.min(2, .35 + long)))
+    osc("triangle", hz, at, at + long + 2.2, f); osc("sine", hz * 2, at, at + long + 2.2, f)
+  } else {
+    f.Q.value = 3; f.frequency.setValueAtTime(5200, at); f.frequency.exponentialRampToValueAtTime(900, at + .35)
+    f.connect(env(at, v * .3, .003, .05, .9)); osc("sawtooth", hz, at, at + 1.1, f, -4); osc("sawtooth", hz, at, at + 1.1, f, 5)
+  }
+}
+
+// Time is counted in 48ths of a beat since play was pressed.
+const loop = () => song.drums.beats * 48, tick = () => 60 / song.bpm / 48
+const now = () => (audio.currentTime - startAt) / tick()
+function schedule() {
+  const until = now() + .12 / tick(), size = loop()
+  for (const [part, notes] of [["drums", song.drums.notes], [song.sound, song.keys.notes], ["mine", mine]]) {
+    for (const n of notes) {
+      let t = n[0] + Math.floor(sent / size) * size
+      if (t < sent) t += size
+      if (t >= until || t < (n.from ?? 0)) continue
+      const at = Math.max(audio.currentTime, startAt + t * tick())
+      part == "drums" ? drum(n[2], n[3] / 127, at) : tone(part, n[2], n[3] / 127, at, n[1] * tick())
+    }
+  }
+  sent = Math.max(sent, until)
+}
+async function play() {
+  await wake()
+  playing = true; startAt = audio.currentTime + .06; sent = 0
+  for (const n of mine) n.from = 0
+  out.gain.cancelScheduledValues(0); out.gain.value = .75
+  schedule(); timer = setInterval(schedule, 25); show(); requestAnimationFrame(frame)
+}
+function stop() {
+  playing = false; clearInterval(timer)
+  out?.gain.setTargetAtTime(0, audio.currentTime, .03)
+  show(); draw()
+}
+async function press(i) {
+  await wake()
+  if (!playing) { out.gain.cancelScheduledValues(0); out.gain.value = .75 }
+  tone("mine", song.scale[i], .8, audio.currentTime, .4)
+  flash.set(i, performance.now())
+  if (playing) {
+    const t = Math.max(0, Math.round(now() / grid) * grid), size = loop(), n = [t % size, 10, song.scale[i], 100]
+    if (!mine.some(m => m[0] == n[0] && m[2] == n[2])) {
+      n.from = t + size / 2 // heard already, so it starts on the next turn
+      mine.push(n)
+      if (mine.length > 200) mine.shift()
+    }
+  }
+  show(); draw()
+}
+
+// Drawing: one turn is the loop. Drums inside, then the pad, then an empty band for you.
+const canvas = $("disc"), g = canvas.getContext("2d")
+function rings(notes, from, to) {
+  const all = [...new Set(notes.map(n => n[2]))].sort((a, b) => a - b), step = Math.min(.042, (to - from) / all.length)
+  return new Map(all.map((p, i) => [p, [from + (i + .5) * step + ((to - from) - step * all.length) / 2, step * .74]]))
+}
+function draw() {
+  const px = Math.round(canvas.clientWidth * Math.min(devicePixelRatio, 2))
+  if (canvas.width != px) canvas.width = canvas.height = px
+  const R = px / 2, size = loop(), at = playing ? Math.max(0, now()) % size : -1, turn = t => t / size * Math.PI * 2 - Math.PI / 2
+  g.setTransform(1, 0, 0, 1, R, R); g.clearRect(-R, -R, px, px)
+  g.fillStyle = "#1A171F"; g.beginPath(); g.arc(0, 0, R, 0, 7); g.fill()
+  const bars = Math.round(song.drums.beats / song.bar)
+  g.lineWidth = Math.max(1, R * .003); g.strokeStyle = "#ffffff38"
+  for (let b = 0; b < bars; b++) { const a = turn(b * size / bars); line(a, .22, .975) }
+  const arcs = (notes, map, fill, base) => {
+    for (const n of notes) {
+      const [r, w] = map.get(n[2]), hit = at >= n[0] && at < n[0] + Math.max(n[1], 10)
+      g.strokeStyle = hit ? "#fff" : fill; g.globalAlpha = hit ? 1 : base * (.6 + .4 * n[3] / 127); g.lineWidth = w * R
+      g.beginPath(); g.arc(0, 0, r * R, turn(n[0]) + .006, turn(Math.min(size, n[0] + Math.max(n[1] * .94, 7)))); g.stroke()
+    }
+    g.globalAlpha = 1
+  }
+  arcs(song.drums.notes, rings(song.drums.notes, .22, .43), color.drums, 1)
+  arcs(song.keys.notes, rings(song.keys.notes, .45, .72), color[song.sound], 1)
+  const lane = new Map(song.scale.map((p, i) => [p, [.765 + i * .026, .019]]))
+  g.lineWidth = Math.max(1, R * .003)
+  for (const [p, [r]] of lane) { g.strokeStyle = performance.now() - (flash.get(song.scale.indexOf(p)) ?? -999) < 160 ? "#fff" : "#ffffff30"; g.beginPath(); g.arc(0, 0, r * R, 0, 7); g.stroke() }
+  arcs(mine, lane, "#fff", 1)
+  if (at >= 0) { g.strokeStyle = "#fff"; g.lineWidth = Math.max(1.5, R * .006); line(turn(at), .2, .985) }
+  function line(a, from, to) { g.beginPath(); g.moveTo(Math.cos(a) * from * R, Math.sin(a) * from * R); g.lineTo(Math.cos(a) * to * R, Math.sin(a) * to * R); g.stroke() }
+}
+function frame() { if (playing) { draw(); requestAnimationFrame(frame) } }
+
+function show() {
+  $("play").setAttribute("aria-label", playing ? "Stop" : "Play")
+  $("shape").setAttribute("d", playing ? "M4 4h16v16H4z" : "M6 3l16 9-16 9z")
+  $("clear").hidden = !mine.length
+  const text = mine.length ? "Your notes are the white ones. They repeat each turn." : playing ? "<span class=typed>Play over it: click these, or press A to K</span><span class=tapped>Play over it: tap these</span>" : "Press play, then add your part in the empty outer band"
+  if ($("hint").innerHTML != text) $("hint").innerHTML = text
+}
+function choose(s) {
+  const was = playing
+  if (was) stop()
+  song = s; mine = []
+  document.documentElement.style.setProperty("--sleeve", `var(${s.sleeve})`)
+  for (const b of $("songs").children) b.setAttribute("aria-pressed", b.textContent == s.name)
+  canvas.setAttribute("aria-label", `${s.name} drums and ${s.sound} at ${s.bpm} BPM, drawn as rings on a record, with an empty outer band for your part`)
+  show(); draw()
+  if (was) play()
+}
+for (const s of songs) {
+  const b = document.createElement("button")
+  b.textContent = s.name; b.onclick = () => choose(s); $("songs").append(b)
+}
+;[...letters].forEach((l, i) => {
+  const b = document.createElement("button")
+  b.innerHTML = `<span class=typed>${l}</span>`; b.setAttribute("aria-label", `Note ${i + 1}`)
+  b.onpointerdown = () => { b.classList.add("on"); press(i) }
+  b.onpointerup = b.onpointerleave = b.onpointercancel = () => b.classList.remove("on")
+  b.onclick = e => { if (e.detail == 0) press(i) } // keyboard and screen reader
+  $("keys").append(b)
+})
+addEventListener("keydown", e => {
+  const i = letters.indexOf(e.key.toUpperCase())
+  if (!playing || i < 0 || e.repeat || e.metaKey || e.ctrlKey || e.altKey) return
+  $("keys").children[i].classList.add("on"); press(i)
+})
+addEventListener("keyup", e => { const i = letters.indexOf(e.key.toUpperCase()); if (i >= 0) $("keys").children[i].classList.remove("on") })
+$("play").onclick = () => playing ? stop() : play()
+$("clear").onclick = () => { mine = []; show(); draw(); $("play").focus() }
+document.addEventListener("visibilitychange", () => { if (document.hidden && playing) stop() })
+new ResizeObserver(draw).observe(canvas)
+choose(songs[0])
+</script>
+</html>
