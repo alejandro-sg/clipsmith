@@ -36,7 +36,7 @@ Each take is a record: one turn is the whole loop, starting at the top, with low
 | Mute one drum or one note | Click its ring | Take menu |
 | Move where the loop starts | Turn the rim | ⌘[ and ⌘] |
 | Go through the takes | Click a small record | ⌘← and ⌘→ |
-| Use a take | Drag it into Live | ⌘R shows the file in Finder |
+| Use a take | Click Send, or drag it into Live | ⌘L sends, ⌘R shows the file in Finder |
 | See every clip you've used | | ⌘O |
 
 Takes you use are kept in `~/Music/Clipsmith`, by instrument and then style:
@@ -56,10 +56,24 @@ The same takes from the command line:
 .build/release/Clipsmith make --focus pad --style dreamPop --text "slow, lush" --bpm 95 --key "D major" --out out/pads
 ```
 
+## Connect to Live
+
+Dragging works without any setup. For the Send button, Clipsmith adds a small helper to your Ableton User Library the first time
+you click it (or choose Take > Set Up Live). Then, once:
+
+1. Quit Live and open it again.
+2. In Live's Preferences, open Link Tempo MIDI.
+3. Under Control Surface, pick Clipsmith in an empty row. Leave Input and Output on None.
+
+Send puts the take on the selected MIDI track: at the next bar from the playhead in the Arrangement, or in the next empty slot in
+the Session. It moves past clips in the way and never replaces one. If the selected track can't take MIDI, it adds a new track.
+Undo in Live takes it back. Clipsmith also follows the Set's tempo and meter. The two talk through a file only you can open, not
+the network.
+
 ## What to know
 
-- The model writes freely, with no bars or beat. Clipsmith finds each take's own tempo, fits it to your bars, and skips takes
-  that don't hold a steady beat. Often half are skipped, and more in prog.
+- The model has no sense of bars or beats, so Clipsmith only lets notes start on a sixteenth at your tempo. That means straight
+  time: no swing or triplets. The few takes that still don't work are skipped.
 - It ignores odd meters. For 3/4, 5/4 and 7/8 the app cuts or extends 4/4 bars.
 - It has no velocity. The app accents the beat instead.
 - The model server only accepts calls from the app, stops with it, and frees most of its memory after 5 minutes unused.

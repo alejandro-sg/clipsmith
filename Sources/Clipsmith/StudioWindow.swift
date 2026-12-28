@@ -10,7 +10,9 @@ import ClipsmithCore
   let player = Player()
   var library = Library.standard
   private var unused: Set<URL> = [], discards: [URL: Task<Void, Never>] = [:]
-  private var request = Request()
+  private(set) var request = Request()
+  var live = Live.standard
+  private var liveState: Live.State?, isSending = false
   private var words: [String: String] = [:]  // what was typed, per instrument
   private var crates: [Focus: Crate] = [:]
   private var work: Task<Void, Never>?, workFocus: Focus?
@@ -25,7 +27,8 @@ import ClipsmithCore
   let record = Record(large: true)
   private let strip = NSStackView(), scroll = NSScrollView()
   private let sketchDisc = Record(large: false)
-  private let makeButton = InkButton(title: "Make Takes", target: nil, action: nil), folderButton = NSButton()
+  private let makeButton = InkButton(title: "Make Takes", target: nil, action: nil)
+  let sendButton = InkButton(title: "Send", target: nil, action: nil)
   private var styleWord: Word!, keyWord: Word!, barsWord: Word!, meterWord: Word!, keyLead: NSTextField!
   private(set) var bpmWord: Word!
   let muteItem = NSMenuItem(title: "Mute", action: nil, keyEquivalent: "")
@@ -35,6 +38,7 @@ import ClipsmithCore
     set { crates[request.focus] = newValue }
   }
   private var take: Take? { crate.takes.indices.contains(crate.picked) ? crate.takes[crate.picked] : nil }
+  var statusText: String { status.stringValue }
   var isWorking: Bool { work != nil }
   var takeCount: Int { crate.takes.count }
 
@@ -109,10 +113,8 @@ import ClipsmithCore
     (status.font, status.textColor, status.alignment, status.lineBreakMode) = (Look.font(14, .medium), Look.ink, .center, .byTruncatingTail)
     makeButton.keyEquivalent = "\r"
     (makeButton.target, makeButton.action) = (self, #selector(makeOrStop))
-    folderButton.image = NSImage(systemSymbolName: "folder", accessibilityDescription: "Show in Finder")?
-      .withSymbolConfiguration(.init(pointSize: 17, weight: .medium))
-    (folderButton.isBordered, folderButton.contentTintColor, folderButton.toolTip) = (false, Look.ink, "Show in Finder")
-    (folderButton.target, folderButton.action) = (self, #selector(showInFinder))
+    (sendButton.isOutlined, sendButton.target, sendButton.action) = (true, self, #selector(sendToLive))
+    sendButton.setAccessibilityLabel("Send to Live")
 
     strip.spacing = 8
     sketchDisc.setAccessibilityLabel("Take being written")
@@ -122,7 +124,7 @@ import ClipsmithCore
     let rule = NSView()  // shows that the description can be typed in
     rule.wantsLayer = true
     rule.layer?.backgroundColor = Look.ink.withAlphaComponent(0.6).cgColor
-    for view in [row, field, rule, sentence, record, status, makeButton, scroll, folderButton] as [NSView] {
+    for view in [row, field, rule, sentence, record, status, makeButton, scroll, sendButton] as [NSView] {
       view.translatesAutoresizingMaskIntoConstraints = false
       sleeve.addSubview(view)
     }
@@ -142,9 +144,8 @@ import ClipsmithCore
       status.topAnchor.constraint(equalTo: record.bottomAnchor, constant: 6), status.heightAnchor.constraint(equalToConstant: 20),
       status.leadingAnchor.constraint(equalTo: left, constant: 24), status.trailingAnchor.constraint(equalTo: right, constant: -24),
       makeButton.leadingAnchor.constraint(equalTo: left, constant: 24), makeButton.bottomAnchor.constraint(equalTo: sleeve.bottomAnchor, constant: -26),
-      folderButton.trailingAnchor.constraint(equalTo: right, constant: -20), folderButton.centerYAnchor.constraint(equalTo: makeButton.centerYAnchor),
-      folderButton.widthAnchor.constraint(equalToConstant: 32), folderButton.heightAnchor.constraint(equalToConstant: 32),
-      scroll.leadingAnchor.constraint(equalTo: makeButton.trailingAnchor, constant: 14), scroll.trailingAnchor.constraint(equalTo: folderButton.leadingAnchor, constant: -8),
+      sendButton.trailingAnchor.constraint(equalTo: right, constant: -24), sendButton.centerYAnchor.constraint(equalTo: makeButton.centerYAnchor),
+      scroll.leadingAnchor.constraint(equalTo: makeButton.trailingAnchor, constant: 11), scroll.trailingAnchor.constraint(equalTo: sendButton.leadingAnchor, constant: -4),
       scroll.centerYAnchor.constraint(equalTo: makeButton.centerYAnchor), scroll.heightAnchor.constraint(equalToConstant: 60),
       strip.topAnchor.constraint(equalTo: scroll.contentView.topAnchor), strip.heightAnchor.constraint(equalToConstant: 60),
       strip.leadingAnchor.constraint(equalTo: scroll.contentView.leadingAnchor),
@@ -157,9 +158,9 @@ import ClipsmithCore
     recalculateKeyViewLoop()
 
     // Headphones came or went, which stops the sound.
-    NotificationCenter.default.addObserver(forName: .AVAudioEngineConfigurationChange, object: player.engine, queue: .main) { [weak self] _ in
+    NotificationCenter.default.addObserver(forName: .AVAudioEngineConfigurationChange, object: nil, queue: .main) { [weak self] _ in
       MainActor.assumeIsolated {
-        if let self, self.record.isPlaying { self.play(from: self.player.position) }
+        if let self, self.record.isPlaying, !self.player.engine.isRunning { self.play(from: self.player.position) }
       }
     }
   }
@@ -223,7 +224,7 @@ import ClipsmithCore
     (keyWord.isHidden, keyLead.isHidden) = (request.focus == .drums, request.focus == .drums)
     barsWord.text = barsTitle(request.bars)
     meterWord.text = request.meter.rawValue
-    (bpmWord.number, bpmWord.text) = (request.bpm, "\(Int(request.bpm)) BPM")
+    (bpmWord.number, bpmWord.text) = (request.bpm, "\(request.bpm.formatted(.number.precision(.fractionLength(0...2)).grouping(.never))) BPM")
     sentence.needsLayout = true
     refreshTakes()
   }
@@ -233,7 +234,7 @@ import ClipsmithCore
     record.take = take
     record.sketch = isWriting && take == nil ? (sketch, sketchSeconds, request.focus) : nil
     record.setAccessibilityLabel(take.map { "\($0.clip.focus.name) take, \($0.clip.audible.count) notes" } ?? "No takes yet")
-    folderButton.isHidden = take == nil
+    sendButton.isHidden = take == nil
 
     let takes = crate.takes
     var small = strip.arrangedSubviews.compactMap { $0 as? Record }.filter { $0 !== sketchDisc }
@@ -264,7 +265,8 @@ import ClipsmithCore
 
   /// One line under the record: what's under the pointer, then what's going on, then what to do next.
   private func showStatus(_ hint: String? = nil) {
-    let idle = take == nil ? "" : UserDefaults.standard.bool(forKey: "hasDropped") ? "" : "Drag the record into Live"
+    let idle = take == nil ? "" : liveState.map { "Send goes to \($0.track ?? "a new track in Live")" }
+      ?? (UserDefaults.standard.bool(forKey: "hasDropped") ? "" : "Drag the record into Live")
     status.stringValue = hint ?? (message.isEmpty ? idle : message)
   }
 
@@ -471,6 +473,71 @@ import ClipsmithCore
     NSWorkspace.shared.open(library.folder)
   }
 
+  // MARK: Live
+
+  /// Watches Live once a second, and takes over its tempo and meter when they change there.
+  func followLive() {
+    Task { [weak self] in
+      while let self {
+        let now = await live.state(), before = liveState
+        if now != before {
+          liveState = now
+          if let now, !isWorking {
+            let tempo = min(240, max(40, now.tempo))
+            if now.tempo != before?.tempo { request.bpm = tempo }
+            if now.meter != before?.meter, let meter = now.meter { request.meter = meter }
+            changed()
+          } else {
+            showStatus()
+          }
+        }
+        try? await Task.sleep(for: .seconds(1))
+      }
+    }
+  }
+
+  @objc func sendToLive() {
+    guard let take, !isSending else { return }
+    isSending = true
+    Task {
+      defer { isSending = false }
+      guard await live.state() != nil else { return setUpLive() }
+      do {
+        let placed = try await live.send(take)
+        if let url = export() { unused.remove(url) }  // keeps a copy with the other clips that were used
+        say("Added to \(placed.track), \(placed.place)" + (placed.isNewTrack ? ". Give it an instrument" : ""))
+        announce(message)
+      } catch {
+        show("Can't send to Live", error)
+      }
+    }
+  }
+
+  private var helper: LiveHelper? { Bundle.main.url(forResource: "Clipsmith", withExtension: nil, subdirectory: "Live").map { LiveHelper(source: $0) } }
+
+  /// Someone who added the helper gets its newer versions too. Live reads them when it next starts.
+  func updateHelper() { if let helper, helper.isInstalled { try? helper.install() } }
+
+  @objc func setUpLive() {
+    guard let helper else { return }
+    let alert = NSAlert()
+    guard helper.isInstalled else {
+      alert.messageText = "Connect Clipsmith to Live?"
+      alert.informativeText = "This adds a small helper to your Ableton User Library. Send then puts takes straight into your Set, and Clipsmith follows its tempo. You can also just drag takes into Live."
+      alert.addButton(withTitle: "Add Helper")
+      alert.addButton(withTitle: "Cancel")
+      return alert.beginSheetModal(for: self) { [self] answer in
+        guard answer == .alertFirstButtonReturn else { return }
+        do { try helper.install() } catch { return DispatchQueue.main.async { self.show("Can't add the helper", error) } }
+        DispatchQueue.main.async { self.setUpLive() }
+      }
+    }
+    alert.messageText = liveState == nil ? "Turn on Clipsmith in Live" : "Clipsmith is connected to Live"
+    alert.informativeText = liveState == nil ? "1. Quit Live and open it again.\n2. Open Live's Preferences and choose Link Tempo MIDI.\n3. Under Control Surface, pick Clipsmith in an empty row. Leave Input and Output on None." : "Send puts a take on the selected track."
+    alert.addButton(withTitle: "Done")
+    alert.beginSheetModal(for: self)
+  }
+
   // MARK: menus and keys
 
   /// Fills the Mute menu, in the menu bar and on the record.
@@ -495,7 +562,7 @@ import ClipsmithCore
     case #selector(chooseFocus):
       item.state = item.title == request.focus.name ? .on : .off
       return true
-    case #selector(togglePlay), #selector(turnBack), #selector(turnForward), #selector(showInFinder): return take != nil
+    case #selector(togglePlay), #selector(turnBack), #selector(turnForward), #selector(showInFinder), #selector(sendToLive): return take != nil
     case #selector(pickNext): return crate.picked + 1 < crate.takes.count
     case #selector(pickPrevious): return crate.picked > 0
     default: return super.validateMenuItem(item)

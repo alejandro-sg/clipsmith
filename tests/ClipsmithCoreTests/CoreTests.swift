@@ -47,6 +47,9 @@ private func hits(_ clip: Clip, _ pitch: Int) -> [Int] { clip.notes.filter { $0.
   let drums = Set(Tokens.noteBase..<Tokens.noteEnd).subtracting(r.bannedTokens)
   #expect(drums.allSatisfy { ($0 - Tokens.noteBase) / 128 == 128 })
   #expect(drums.contains(Tokens.noteBase + 128 * 128 + 37))
+  r.bpm = 95  // a sixteenth is 15.79 steps of 10 ms
+  let onsets = Set(Tokens.textVocab..<Tokens.durationBase).subtracting(r.bannedTokens).map { $0 - Tokens.textVocab }.sorted()
+  #expect(onsets.prefix(5) == [0, 16, 32, 47, 63] && onsets.last! > 9980)
 }
 
 @Test func promptNamesStyleKeyMeterAndTempo() {
@@ -186,6 +189,49 @@ private func hits(_ clip: Clip, _ pitch: Int) -> [Int] { clip.notes.filter { $0.
   #expect(try FileManager.default.contentsOfDirectory(atPath: library.folder.path).isEmpty)
 }
 
+// MARK: Live
+
+@Test func takesGoIntoLive() async throws {
+  let folder = FileManager.default.temporaryDirectory.appending(path: "cs-\(UUID().uuidString.prefix(8))")
+  defer { try? FileManager.default.removeItem(at: folder) }
+  let live = Live(socket: folder.appending(path: "live.sock"))
+  #expect(await live.state() == nil)
+  let process = Process()
+  process.executableURL = URL(fileURLWithPath: "/usr/bin/env")
+  process.arguments = ["python3", URL(fileURLWithPath: fake).deletingLastPathComponent().appending(path: "fake_live.py").path, folder.appending(path: "live.sock").path]
+  try process.run()
+  defer { process.terminate() }
+  var state: Live.State?
+  for _ in 0..<50 where state == nil { try await Task.sleep(for: .milliseconds(100)); state = await live.state() }
+  #expect(state == Live.State(tempo: 97, meter: .fourFour, track: "707 Core Kit"))
+  let take = Take(clip: try Clip(beat(bpm: 120, bars: 4), request()), request: request(), seed: 1)
+  #expect(try await live.send(take) == Live.Placed(track: "707 Core Kit", place: "bar 1", isNewTrack: false))
+  #expect(try await live.send(take).place == "bar 3")  // two bars long, so the next one follows it
+}
+
+@Test func helperGoesToTheUserLibraryAndLeavesOthersAlone() throws {
+  let home = FileManager.default.temporaryDirectory.appending(path: "clipsmith-\(UUID().uuidString)"), files = FileManager.default
+  defer { try? files.removeItem(at: home) }
+  #expect(LiveHelper.userLibrary(home: home).path == home.path + "/Music/Ableton/User Library")
+  let library = home.appending(path: "Elsewhere/My & Library")
+  try files.createDirectory(at: library, withIntermediateDirectories: true)
+  for (version, path) in [("9.7", "/old"), ("11.3.43", home.path + "/Elsewhere")] {
+    let folder = home.appending(path: "Library/Preferences/Ableton/Live \(version)")
+    try files.createDirectory(at: folder, withIntermediateDirectories: true)
+    try "<UserLibrary><ProjectName Value=\"My &amp; Library\" /><ProjectPath Value=\"\(path)\" /></UserLibrary>"
+      .write(to: folder.appending(path: "Library.cfg"), atomically: true, encoding: .utf8)
+  }
+  #expect(LiveHelper.userLibrary(home: home).path == library.path)
+  let source = URL(fileURLWithPath: fake).deletingLastPathComponent().appending(path: "../live/Clipsmith").standardized
+  let helper = LiveHelper(source: source, userLibrary: library), scripts = library.appending(path: "Remote Scripts/Clipsmith")
+  try helper.install()
+  try helper.install()
+  #expect(helper.isInstalled)
+  #expect(try files.contentsOfDirectory(atPath: scripts.path).sorted() == ["__init__.py", "bridge.py"])
+  try files.removeItem(at: scripts.appending(path: "bridge.py"))  // now it could be someone else's
+  #expect(throws: ServerError.self) { try helper.install() }
+}
+
 // MARK: server
 
 private let fake = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appending(path: "../../tests/fake_server.py").standardized.path
@@ -259,6 +305,13 @@ private func waitUntilGone(_ pid: Int32) async throws -> Bool {
   }
   #expect(seeds == Set(10..<15))
   #expect(try records(record).filter { $0["pid"] != nil }.count == 1)
+  await server.stop()
+}
+
+@Test func oddTextOnlySkipsTheTake() async throws {
+  let (server, record) = try fakeServer("odd")
+  for seed in 1...2 { await #expect(throws: Rejection.malformed) { try await server.notes(for: request(), seed: seed) } }
+  #expect(try records(record).filter { $0["pid"] != nil }.count == 1)  // the same server carries on
   await server.stop()
 }
 

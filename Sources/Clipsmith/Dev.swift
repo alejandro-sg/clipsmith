@@ -7,6 +7,13 @@ import ClipsmithCore
 @MainActor func runDevHooks(_ window: StudioWindow) {
   guard let out = ProcessInfo.processInfo.environment["CLIPSMITH_SHOTS"] else { return }
   window.library = Library(folder: URL(fileURLWithPath: out).appending(path: "clips"))
+  // A stand-in for Live, so the checks never touch a real Set.
+  let socket = URL(fileURLWithPath: NSTemporaryDirectory()).appending(path: "clipsmith-shots/live.sock")
+  window.live = Live(socket: socket)
+  let fakeLive = Process()
+  fakeLive.executableURL = URL(fileURLWithPath: "/usr/bin/python3")
+  fakeLive.arguments = ["tests/fake_live.py", socket.path]
+  try? FileManager.default.removeItem(at: window.library.folder)  // from an earlier run
   window.ignoresMouseEvents = true  // so a real click can't disturb the checks
   func shot(_ name: String) {
     window.displayIfNeeded()
@@ -64,6 +71,7 @@ import ClipsmithCore
     window.togglePlay()
     pitches.forEach(window.toggleMute)
     await wait(0.3)
+    check("muting everything is silent, without an alert", !window.player.isPlaying && window.attachedSheet == nil)
     pitches.forEach(window.toggleMute)
     await wait(0.3)
     check("sound returns after muting everything", window.player.isPlaying && record.isPlaying)
@@ -88,9 +96,22 @@ import ClipsmithCore
       await wait(5.5)
       check("a cancelled drag leaves nothing", !FileManager.default.fileExists(atPath: window.library.folder.appending(path: "Drums").path))
     }
+    try? fakeLive.run()
+    await wait(2.5)
+    check("follows Live's tempo (\(window.bpmWord.text))", window.request.bpm == 97)
+    shot("drums-5-live")
+    window.sendToLive()
+    await wait(1)
+    check("sends to Live (\(window.statusText))", window.statusText == "Added to 707 Core Kit, bar 1")
+    window.sendToLive()
+    await wait(1)
+    check("a second send goes after the first", window.statusText == "Added to 707 Core Kit, bar 5")
+    shot("drums-6-sent")
+    fakeLive.terminate()
+    check("no alert is open", window.attachedSheet == nil)
     let tempo = window.bpmWord.number
     mouse(window.bpmWord, [.zero, NSPoint(x: 0, y: -30)])
-    check("dragging the tempo raises it", window.bpmWord.number == tempo + 10)
+    check("dragging the tempo raises it (\(tempo) to \(window.bpmWord.number))", window.bpmWord.number == tempo + 10)
     for _ in 0..<4 { mouse(window.bpmWord, [.zero]); await wait(0.6) }
     check("tapping sets the tempo (\(window.bpmWord.text))", abs(window.bpmWord.number - 98) < 5)
   }

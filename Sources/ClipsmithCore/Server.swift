@@ -65,8 +65,9 @@ public actor Server {
     try check(response)
     let enough = Tokens.textVocab + Int(request.seconds * 100)
     var tokens: [Int] = [], malformed = 0
-    for try await line in bytes.lines where line.hasPrefix("data: {") {
-      guard let event = try JSONSerialization.jsonObject(with: Data(line.dropFirst(6).utf8)) as? [String: Any] else { continue }
+    for try await line in bytes.lines where line.hasPrefix("data: {") || line.hasPrefix("error: {") {
+      guard let event = try JSONSerialization.jsonObject(with: Data(line.drop { $0 != "{" }.utf8)) as? [String: Any] else { continue }
+      if event["error"] != nil { throw Rejection.malformed }  // llama-server gives up when a take turns into odd text
       for token in event["tokens"] as? [Int] ?? [] {
         if tokens.count % 3 == 0, token > enough, token < Tokens.durationBase { return try decoded(tokens) }
         tokens.append(token)

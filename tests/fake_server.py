@@ -30,6 +30,9 @@ class Handler(http.server.BaseHTTPRequestHandler):
             self.wfile.write(b"data: " + json.dumps({"tokens": tokens[:3], "stop": False}).encode() + b"\n\n")
             self.wfile.flush()
             os._exit(1)
+        if MODE == "odd":
+            self.wfile.write(b'data: {"error": {"code": 500, "message": "odd text"}}\n\n')
+            return
         for i in range(0, len(tokens), 2):
             self.wfile.write(b"data: " + json.dumps({"tokens": tokens[i : i + 2], "stop": False}).encode() + b"\n\n")
         self.wfile.write(b'data: {"tokens": [], "stop": true}\n\n')

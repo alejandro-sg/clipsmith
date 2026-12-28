@@ -9,6 +9,8 @@ measurements are in `docs/mac-app-plan.md`.
   velocity, `MidiFile` writes, `Library` names and files clips, `Studio` makes takes until enough are steady.
 - `Sources/Clipsmith`: the app. `Record` draws a take and handles play, mute, turn and drag. `Word` is a changeable word in the
   sentence. `Clipsmith make` is the same engine on the command line.
+- `live/Clipsmith`: the helper that runs inside Live, on Python 3.7. `Live.swift` talks to it and installs it. `tests/fake_live.py`
+  stands in for Live.
 - `clipsmith/`: the first Python version. The app needs it only for `fetch`. `tests/fake_server.py` is used by both test suites.
 
 - `docs/index.html`: the website, served by GitHub Pages from `main`. One file, no build step or trackers. Its takes are real
@@ -21,7 +23,7 @@ measurements are in `docs/mac-app-plan.md`.
    The model was trained on that format.
 2. `llama-server` listens on 127.0.0.1 only, and must stop however the app ends, even after a crash.
    It needs a new random key on each launch, passed in the environment. Without one, any web page could use it.
-3. Never commit weights or generated clips, and never overwrite a `ratings.tsv` or a saved clip.
+3. Never commit weights or generated clips, and never overwrite a `ratings.tsv`, a saved clip, or a clip in Live.
    Clips are filed as instrument, style, then a name with tempo, key, length and the user's words. Unused takes leave no file.
 4. The music is indie and alt rock, prog rock and dream pop. Judge prompts, defaults and tests against those styles.
 5. The window is a record sleeve: one flat color per instrument, dark ink, condensed type. No panels, gradients or glows.

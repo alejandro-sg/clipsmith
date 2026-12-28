@@ -8,13 +8,17 @@ extension Clip {
     step * Self.ticksPerStep + (step % 2 == 1 ? Int(((swing - 0.5) * 2 * Double(Self.ticksPerStep)).rounded()) : 0)
   }
 
+  /// The notes that sound, in ticks, cut at the loop's end.
+  var timed: [(start: Int, end: Int, pitch: Int, velocity: Int)] {
+    audible.map { (tick($0.step), min(tick($0.step + $0.length), length * Self.ticksPerStep), $0.pitch, $0.velocity) }
+  }
+
   /// A Standard MIDI File with one track. It ends exactly at the loop's end. The name is for the clip in Live.
   public func midiFile(named name: String = "") -> Data {
     var events: [(tick: Int, order: Int, bytes: [UInt8])] = []
-    for note in audible {
-      let pitch = UInt8(note.pitch)
-      events.append((tick(note.step), 1, [0x90, pitch, UInt8(note.velocity)]))
-      events.append((min(tick(note.step + note.length), length * Self.ticksPerStep), 0, [0x80, pitch, 0]))
+    for note in timed {
+      events.append((note.start, 1, [0x90, UInt8(note.pitch), UInt8(note.velocity)]))
+      events.append((note.end, 0, [0x80, UInt8(note.pitch), 0]))
     }
     events.sort { ($0.tick, $0.order, $0.bytes[1]) < ($1.tick, $1.order, $1.bytes[1]) }
 

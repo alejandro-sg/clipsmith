@@ -11,7 +11,10 @@ import AppKit
     NSApp.activate()
     #if DEV
     runDevHooks(window)
+    #else
+    window.updateHelper()
     #endif
+    window.followLive()
   }
 
   func applicationShouldTerminateAfterLastWindowClosed(_ app: NSApplication) -> Bool { true }
@@ -60,6 +63,8 @@ import AppKit
       item("Turn Back a Beat", #selector(StudioWindow.turnBack), "[", target: window),
       item("Turn Forward a Beat", #selector(StudioWindow.turnForward), "]", target: window),
       window.muteItem, .separator(),
+      item("Send to Live", #selector(StudioWindow.sendToLive), "l", target: window),
+      item("Set Up Live…", #selector(StudioWindow.setUpLive), target: window), .separator(),
       item("Show in Finder", #selector(StudioWindow.showInFinder), "r", target: window),
       item("Open Clips Folder", #selector(StudioWindow.openClips), "o", target: window),
     ])

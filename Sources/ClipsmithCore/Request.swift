@@ -114,8 +114,17 @@ public struct Request: Equatable, Codable, Sendable {
     return (parts + ["4/4 time", "\(Int(bpm.rounded())) BPM"]).joined(separator: ", ")
   }
 
-  /// Every note the model may not use: other instruments, pitches out of range and pitches out of key.
-  var bannedTokens: [Int] {
+  /// Every note the model may not use: other instruments, pitches out of range, pitches out of key, and starts off the beat.
+  var bannedTokens: [Int] { bannedNotes + bannedOnsets }
+
+  /// Starts that aren't on a sixteenth at this tempo. Left alone, most takes drift off the beat.
+  private var bannedOnsets: [Int] {
+    let step = 1500 / bpm, count = Tokens.durationBase - Tokens.textVocab
+    let allowed = Set((0...Int(Double(count) / step)).map { Int((Double($0) * step).rounded()) })
+    return (0..<count).filter { !allowed.contains($0) }.map { Tokens.textVocab + $0 }
+  }
+
+  private var bannedNotes: [Int] {
     (Tokens.noteBase..<Tokens.noteEnd).filter {
       let (instrument, pitch) = ($0 - Tokens.noteBase).quotientAndRemainder(dividingBy: Tokens.pitches)
       guard instrument == focus.instrument, focus.pitches.contains(pitch) else { return true }

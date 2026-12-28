@@ -131,16 +131,25 @@ final class Sentence: NSView {
   }
 }
 
-/// The filled button. There's one in the window.
+/// The round-ended button. Only one in the window is filled.
 final class InkButton: NSButton {
-  override var intrinsicContentSize: NSSize { NSSize(width: 112, height: 40) }
+  var isOutlined = false
+  override var intrinsicContentSize: NSSize { NSSize(width: isOutlined ? 66 : 112, height: 40) }
   override var mouseDownCanMoveWindow: Bool { false }
   override func drawFocusRingMask() { shape.fill() }
   private var shape: NSBezierPath { NSBezierPath(roundedRect: bounds, xRadius: 20, yRadius: 20) }
   override func draw(_ dirty: NSRect) {
-    (isHighlighted ? Look.ink.withAlphaComponent(0.8) : Look.ink).setFill()
-    shape.fill()
-    let text = NSAttributedString(string: title, attributes: [.font: Look.font(16), .foregroundColor: NSColor.white])
+    let color = isHighlighted ? Look.ink.withAlphaComponent(0.8) : Look.ink
+    if isOutlined {
+      let line = NSBezierPath(roundedRect: bounds.insetBy(dx: 1, dy: 1), xRadius: 19, yRadius: 19)
+      line.lineWidth = 2
+      color.setStroke()
+      line.stroke()
+    } else {
+      color.setFill()
+      shape.fill()
+    }
+    let text = NSAttributedString(string: title, attributes: [.font: Look.font(16), .foregroundColor: isOutlined ? color : NSColor.white])
     text.draw(at: NSPoint(x: (bounds.width - text.size().width) / 2, y: (bounds.height - text.size().height) / 2))
   }
 }
