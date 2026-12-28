@@ -1,37 +1,63 @@
 # clipsmith
 
-Turns a text prompt into a MIDI file, on your Mac, with no cloud service. It runs
-[MIDI-LLM](https://github.com/slSeanWU/MIDI-LLM) (Llama 3.2 1B plus MIDI tokens) through llama.cpp.
+A Mac companion for Ableton Live. Pick drums, synth, pad or piano, describe a part, and drag the take you like into Live as an
+editable MIDI clip. It runs on your Mac, with no cloud service.
 
-This version exists to answer one question by ear: is the output worth using in Ableton Live?
+It's made for indie and alt rock, prog rock and dream pop. The music comes from
+[MIDI-LLM](https://github.com/slSeanWU/MIDI-LLM) (Llama 3.2 1B plus MIDI tokens), run through llama.cpp.
 
 ## Set up
 
-Needs an Apple Silicon Mac, [uv](https://docs.astral.sh/uv/) and llama.cpp (`brew install llama.cpp`).
+Needs an Apple Silicon Mac on macOS 15 or later, the Command Line Tools, [uv](https://docs.astral.sh/uv/) and llama.cpp
+(`brew install llama.cpp`).
 
 ```sh
-uv sync
-uv run python -m clipsmith fetch    # 1.84 GB, to ~/.cache/clipsmith
+uv run python -m clipsmith fetch    # the model: 1.84 GB, to ~/.cache/clipsmith
+scripts/build.sh                    # makes build/Clipsmith.app
+open build/Clipsmith.app
 ```
 
 ## Use
 
-```sh
-uv run python -m clipsmith generate --prompt "Funky bass line in E minor" --seed 1 --out out/bass.mid
-uv run python -m clipsmith audition --prompts prompts/audition.txt --seeds 1,2 --out out/audition-1
+Each take is a record: one turn is the whole loop, starting at the top, with low notes near the middle.
+
+| To | Do this | Or press |
+|---|---|---|
+| Choose the instrument | Click its name | ⌘1 to ⌘4 |
+| Change style, key, length or meter | Click the word | Tab, then Space |
+| Change the tempo | Drag the number, type it, or click it in time | Up and Down |
+| Make three takes, or stop | Make Takes | Return |
+| Play or stop | Click the middle | ⌘P, or Space |
+| Mute one drum or one note | Click its ring | Take menu |
+| Move where the loop starts | Turn the rim | ⌘[ and ⌘] |
+| Go through the takes | Click a small record | ⌘← and ⌘→ |
+| Use a take | Drag it into Live | ⌘R shows the file in Finder |
+| See every clip you've used | | ⌘O |
+
+Takes you use are kept in `~/Music/Clipsmith`, by instrument and then style:
+
+```
+Drums/Prog rock/Prog rock drums, 120 BPM, 7-8, 4 bars, tom fills.mid
+Pad/Dream pop/Dream pop pad, 95 BPM, D major, 4 bars, slow and lush.mid
 ```
 
-The same prompt, seed and llama.cpp version give the same file. A shorter clip needs fewer tokens: `--max-tokens 600` is
-200 notes.
+Search by tempo, key, style or your own words, in Finder or in Live's browser once you add the folder there under Places. A
+changed version of a take gets a number, and nothing is overwritten. Takes you don't use leave no file. Live copies the notes
+into your Set, so you can move or delete the files later. The window stays above Live. Turn that off with ⌘T.
 
-To rate a set, set Live to **120 BPM**, drag the clips in, and write `keep` or `drop` in `ratings.tsv`. At any other tempo
-the clips play at the wrong speed.
+The same takes from the command line:
 
-## Limits of the model
+```sh
+.build/release/Clipsmith make --focus pad --style dreamPop --text "slow, lush" --bpm 95 --key "D major" --out out/pads
+```
 
-- No bars or tempo. Notes fall on 10 ms steps, so clips don't line up with Live's grid. A BPM in the prompt is only a hint.
-- No velocity. Every note is written at 90.
-- It was trained on whole songs, so a prompt for one instrument can still return several.
+## What to know
+
+- The model writes freely, with no bars or beat. Clipsmith finds each take's own tempo, fits it to your bars, and skips takes
+  that don't hold a steady beat. About half are skipped.
+- It ignores odd meters. For 3/4, 5/4 and 7/8 the app cuts or extends 4/4 bars.
+- It has no velocity. The app accents the beat instead.
+- The preview uses the plain General MIDI sounds in macOS. Your sounds in Live will be better.
 
 ## Licences
 

@@ -4,3 +4,5 @@ __pycache__/
 *.part
 out/
 .DS_Store
+.build/
+build/

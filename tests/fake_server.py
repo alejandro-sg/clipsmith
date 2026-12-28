@@ -22,6 +22,13 @@ class Handler(http.server.BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(data)
 
+    def stream(self, tokens):
+        self.send_response(200)
+        self.end_headers()
+        for i in range(0, len(tokens), 2):
+            self.wfile.write(b"data: " + json.dumps({"tokens": tokens[i : i + 2], "stop": False}).encode() + b"\n\n")
+        self.wfile.write(b'data: {"tokens": [], "stop": true}\n\n')
+
     def do_GET(self):
         self.reply({"status": "ok"})
 
@@ -33,6 +40,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
             self.reply({"tokens": [128000, 1, 2]})
         elif MODE == "error":
             self.reply({"error": "boom"}, 500)
+        elif body.get("stream"):
+            self.stream([5, 6, 7] if MODE == "text" else [t + OFFSET for t in NOTES])
         elif MODE == "text":
             self.reply({"tokens": [5, 6, 7], "timings": {}})
         else:

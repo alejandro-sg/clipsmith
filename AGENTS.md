@@ -1,24 +1,31 @@
 # clipsmith
 
-Text prompt to MIDI file, locally. Usage and model limits are in README.md.
+Mac app that turns a description into MIDI clips for Ableton Live, with a local model. Usage is in README.md, and the plan and
+measurements are in `docs/mac-app-plan.md`.
 
 ## Layout
 
-- `clipsmith/engine.py`: starts and stops `llama-server`, builds the prompt, returns raw token IDs.
-- `clipsmith/amt.py`: token IDs to notes. `clipsmith/midi.py`: notes to a MIDI file.
-- `clipsmith/fetch.py`: downloads and checks the weights. `clipsmith/__main__.py`: the commands.
-- `tests/`: offline. `fake_server.py` stands in for `llama-server`.
+- `Sources/ClipsmithCore`: no UI. `Server` runs llama-server, `Tokens` decodes, `Groove` finds the beat, `Clip` fits bars and
+  velocity, `MidiFile` writes, `Library` names and files clips, `Studio` makes takes until enough are steady.
+- `Sources/Clipsmith`: the app. `Record` draws a take and handles play, mute, turn and drag. `Word` is a changeable word in the
+  sentence. `Clipsmith make` is the same engine on the command line.
+- `clipsmith/`: the first Python version. The app needs it only for `fetch`. `tests/fake_server.py` is used by both test suites.
 
 ## Rules
 
-1. Keep the prompt wording, its trailing space and the sampling values the same as upstream's `generate_transformers.py`.
+1. Keep the system prompt, its trailing space and the sampling values the same as upstream's `generate_transformers.py`.
    The model was trained on that format.
-2. `llama-server` listens on 127.0.0.1 only, and must be stopped however a command ends.
-3. A failed command writes no clip, and `audition` never overwrites a `ratings.tsv`: it holds ratings made by hand.
-4. Never commit weights or generated clips.
-5. No daemon, plugin, Live bridge, grid fitting or humanizer until the listening test says the output is worth it.
+2. `llama-server` listens on 127.0.0.1 only, and must stop however the app ends, even after a crash.
+3. Never commit weights or generated clips, and never overwrite a `ratings.tsv` or a saved clip.
+   Clips are filed as instrument, style, then a name with tempo, key, length and the user's words. Unused takes leave no file.
+4. The music is indie and alt rock, prog rock and dream pop. Judge prompts, defaults and tests against those styles.
+5. The window is a record sleeve: one flat color per instrument, dark ink, condensed type. No panels, gradients or glows.
+   Everything done with the mouse also needs a key or a menu item.
+6. AppKit only, no dependencies. It must build with the Command Line Tools.
+7. The Mac app follows `docs/mac-app-plan.md`, one step at a time.
 
 ## Verify
 
-`uv run python -m unittest discover -s tests -t .` (about 3 seconds, no network or weights). After changing `engine.py` or
-`amt.py`, also generate one real clip twice with the same seed and compare the files.
+- `scripts/test.sh` (Swift) and `uv run python -m unittest discover -s tests -t .` (Python). Seconds, no network or weights.
+- `scripts/shots.sh FOLDER drums,pad` makes real takes, clicks the real controls, prints `ok` or `FAILED`, and saves pictures.
+  It opens a window and plays sound. Don't click it while it runs.

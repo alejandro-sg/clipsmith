@@ -1,0 +1,45 @@
+import Foundation
+
+extension Clip {
+  static let ticksPerStep = 120  // 480 to a beat
+
+  /// Start of a sixteenth in ticks, with the take's own swing.
+  func tick(_ step: Int) -> Int {
+    step * Self.ticksPerStep + (step % 2 == 1 ? Int(((swing - 0.5) * 2 * Double(Self.ticksPerStep)).rounded()) : 0)
+  }
+
+  /// A Standard MIDI File with one track. It ends exactly at the loop's end.
+  public func midiFile() -> Data {
+    var events: [(tick: Int, order: Int, bytes: [UInt8])] = []
+    for note in audible {
+      let pitch = UInt8(note.pitch)
+      events.append((tick(note.step), 1, [0x90, pitch, UInt8(note.velocity)]))
+      events.append((min(tick(note.step + note.length), length * Self.ticksPerStep), 0, [0x80, pitch, 0]))
+    }
+    events.sort { ($0.tick, $0.order, $0.bytes[1]) < ($1.tick, $1.order, $1.bytes[1]) }
+
+    let tempo = Int((60_000_000 / bpm).rounded())
+    let unit = UInt8(meter.parts.unit.trailingZeroBitCount)
+    var track: [UInt8] = [0, 0xFF, 0x51, 3] + [16, 8, 0].map { UInt8(tempo >> $0 & 0xFF) }
+    track += [0, 0xFF, 0x58, 4, UInt8(meter.parts.count), unit, 24, 8]
+    var now = 0
+    for event in events {
+      track += Self.variableLength(event.tick - now) + event.bytes
+      now = event.tick
+    }
+    track += Self.variableLength(length * Self.ticksPerStep - now) + [0xFF, 0x2F, 0]
+
+    let size = [24, 16, 8, 0].map { UInt8(track.count >> $0 & 0xFF) }
+    let header: [UInt8] = Array("MThd".utf8) + [0, 0, 0, 6, 0, 0, 0, 1, 0x01, 0xE0]
+    return Data(header + Array("MTrk".utf8) + size + track)
+  }
+
+  private static func variableLength(_ value: Int) -> [UInt8] {
+    var bytes = [UInt8(value & 0x7F)], rest = value >> 7
+    while rest > 0 {
+      bytes.insert(UInt8(rest & 0x7F) | 0x80, at: 0)
+      rest >>= 7
+    }
+    return bytes
+  }
+}
