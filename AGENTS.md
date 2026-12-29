@@ -7,7 +7,8 @@ measurements are in `docs/mac-app-plan.md`.
 
 - `Sources/ClipsmithCore`: no UI. `Server` runs llama-server, `Tokens` decodes, `Groove` finds the beat, `Clip` fits bars and
   velocity, `MidiFile` writes, `Library` names and files clips, `Studio` makes takes until enough are steady.
-- `Sources/Clipsmith`: the app. `Record` draws a take and handles play, mute, turn and drag. `Word` is a changeable word in the
+  `Sounds` builds the preview's sampler presets.
+- `Sources/Clipsmith`: the app. `Record` draws a take and handles play, mute, turn and drag. `Thinking` draws one being written. `Word` is a changeable word in the
   sentence. `Clipsmith make` is the same engine on the command line.
 - `live/Clipsmith`: the helper that runs inside Live, on Python 3.7. `Live.swift` talks to it and installs it. `tests/fake_live.py`
   stands in for Live.
@@ -25,6 +26,7 @@ measurements are in `docs/mac-app-plan.md`.
 2. `llama-server` listens on 127.0.0.1 only, and must stop however the app ends, even after a crash.
    It needs a new random key on each launch, passed in the environment. Without one, any web page could use it.
 3. Never commit weights or generated clips, and never overwrite a `ratings.tsv`, a saved clip, or a clip in Live.
+   Never copy Live's samples into this repo, the app or the website. `Sounds` reads them from the user's own Live.
    Clips are filed as instrument, style, then a name with tempo, key, length and the user's words. Unused takes leave no file.
 4. The music is indie and alt rock, prog rock and dream pop. Judge prompts, defaults and tests against those styles.
 5. The window is a record sleeve: one flat color per instrument, dark ink, condensed type. No panels, gradients or glows.

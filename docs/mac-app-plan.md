@@ -38,7 +38,8 @@ within 2% of the requested tempo. Random notes score 37-52%. Small samples, and 
 2. **Timing:** allow only on-beat starts, then find the take's real tempo, convert to beats with that, then snap. Keep its swing. Skip loose takes.
 3. **Odd meters** are cut from 4/4, because the model ignores them.
 4. **Velocity** follows the beat, with small seeded variation.
-5. **Preview** uses the General MIDI sounds in macOS, so listening needs no setup in Live.
+5. **Preview** uses drums and piano from the user's Live and a pad made here, or the General MIDI sounds in macOS, so listening needs
+   no setup in Live.
 6. **Native Swift and AppKit, no Python in the app.** Signed for this Mac only, no App Sandbox.
 
 ## Steps

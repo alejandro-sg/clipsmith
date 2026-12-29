@@ -43,13 +43,14 @@ public actor Server {
   }
 
   /// One take, as raw notes. Stops as soon as there's enough music.
-  func notes(for request: Request, seed: Int, onNote: @Sendable (RawNote) -> Void = { _ in }) async throws -> [RawNote] {
+  func notes(for request: Request, seed: Int, onNote: @Sendable (RawNote, [Option]) -> Void = { _, _ in }) async throws -> [RawNote] {
     try await start()
     let text = try await tokenize(Self.systemPrompt + request.prompt + " ")
     let body: [String: Any] = [
       "prompt": text + [Tokens.midiStart], "n_predict": Self.maxTokens, "seed": seed, "temperature": 1.0, "top_p": 0.98,
       "top_k": 0, "min_p": 0.0, "cache_prompt": false, "return_tokens": true, "stream": true,
       "logit_bias": request.bannedTokens.map { [$0, false] as [Any] },
+      "n_probs": 8, "post_sampling_probs": true,  // only reports what was considered. The notes come out the same
     ]
     do {
       return try await stream(post("completion", body), request, onNote)
@@ -59,20 +60,33 @@ public actor Server {
     }
   }
 
-  private func stream(_ call: URLRequest, _ request: Request, _ onNote: @Sendable (RawNote) -> Void) async throws -> [RawNote] {
+  private func stream(_ call: URLRequest, _ request: Request, _ onNote: @Sendable (RawNote, [Option]) -> Void) async throws -> [RawNote] {
     let (bytes, response) = try await session.bytes(for: call)
     defer { bytes.task.cancel() }  // tells llama-server to stop as well
     try check(response)
     let enough = Tokens.textVocab + Int(request.seconds * 100)
-    var tokens: [Int] = [], malformed = 0
+    var tokens: [Int] = [], malformed = 0, shares: [Int: [(token: Int, share: Double)]] = [:]  // by place in `tokens`
     for try await line in bytes.lines where line.hasPrefix("data: {") || line.hasPrefix("error: {") {
       guard let event = try JSONSerialization.jsonObject(with: Data(line.drop { $0 != "{" }.utf8)) as? [String: Any] else { continue }
       if event["error"] != nil { throw Rejection.malformed }  // llama-server gives up when a take turns into odd text
-      for token in event["tokens"] as? [Int] ?? [] {
+      let new = event["tokens"] as? [Int] ?? []
+      if let choices = event["completion_probabilities"] as? [[String: Any]], choices.count == new.count {
+        for (i, choice) in choices.enumerated() {
+          shares[tokens.count + i] = (choice["top_probs"] as? [[String: Any]] ?? []).compactMap {
+            guard let id = $0["id"] as? Int, let share = $0["prob"] as? Double else { return nil }
+            return (id, share)
+          }
+        }
+      }
+      for token in new {
         if tokens.count % 3 == 0, token > enough, token < Tokens.durationBase { return try decoded(tokens) }
         tokens.append(token)
         guard tokens.count % 3 == 0 else { continue }
-        if let note = Tokens.decode(Array(tokens.suffix(3))).notes.first { onNote(note) } else { malformed += 1 }
+        let latest = Array(tokens.suffix(3)), places = (tokens.count - 3)..<tokens.count
+        if let note = Tokens.decode(latest).notes.first {
+          onNote(note, Tokens.options(latest, places.compactMap { shares[$0] }))
+        } else { malformed += 1 }
+        for place in places { shares[place] = nil }
         // Already too many for the longest take, so don't wait for the rest.
         if Double(malformed) > 0.05 * Double(Self.maxTokens / 3) { throw Rejection.malformed }
       }

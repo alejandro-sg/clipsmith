@@ -9,8 +9,16 @@ final class Record: NSView, NSDraggingSource {
   enum Part: Equatable { case hub, rim, ring(Int), blank }
 
   var take: Take? { didSet { if take != oldValue { image = nil; needsDisplay = true } } }
-  /// Notes the model is writing right now, and how many seconds the full turn is.
-  var sketch: (notes: [RawNote], seconds: Double, focus: Focus)? { didSet { needsDisplay = true } }
+  /// A take the model is writing right now.
+  var sketch: Thinking? {
+    didSet {
+      if oldValue == nil || (pose.isEnding && sketch != nil) { pose = Thinking.Pose() }
+      animate()
+      needsDisplay = true
+    }
+  }
+  private var pose = Thinking.Pose()
+  private var motion: Timer?
   var isPicked = false { didSet { needsDisplay = true } }
   var isPlaying = false { didSet { needsDisplay = true } }
   var playhead = 0.0 { didSet { if playhead != oldValue { needsDisplay = true } } }
@@ -64,7 +72,7 @@ final class Record: NSView, NSDraggingSource {
   }
 
   private func part(at p: NSPoint) -> Part? {
-    guard let take else { return nil }
+    guard let take, sketch == nil else { return nil }
     let r = hypot(p.x - circle.midX, p.y - circle.midY) / (circle.width / 2)
     if r > 1 { return nil }
     if r < Self.hub { return .hub }
@@ -132,7 +140,7 @@ final class Record: NSView, NSDraggingSource {
   }
 
   override func draw(_ dirty: NSRect) {
-    if let sketch { return draw(sketch) }
+    if let sketch { return sketch.draw(in: circle, pose: isLarge && !isStill ? pose : nil) }
     guard let take else {
       guard isLarge else { return }
       Self.vinyl(circle)
@@ -193,18 +201,26 @@ final class Record: NSView, NSDraggingSource {
     }
   }
 
-  /// Loose, unquantized notes, placed exactly where the model put them.
-  private func draw(_ sketch: (notes: [RawNote], seconds: Double, focus: Focus)) {
-    Self.vinyl(circle)
-    let range = sketch.focus == .drums ? (35.0, 59.0) : (28.0, 96.0)
-    for note in sketch.notes {
-      let start = Double(note.onset) / 100 / sketch.seconds
-      guard start < 1 else { continue }
-      let radius = Self.inner + (Self.outer - Self.inner) * min(1, max(0, (Double(note.pitch) - range.0) / (range.1 - range.0)))
-      let end = min(1, start + max(0.004, sketch.focus == .drums ? 0.006 : Double(note.duration) / 100 / sketch.seconds))
-      Self.arc(circle, radius, start, end, isLarge ? 5 : 1.5, sketch.focus.color.withAlphaComponent(0.9))
+  /// Lays the record flat again, then shows the take.
+  func finishSketch() {
+    if isStill || pose.isFlat { sketch = nil } else { pose.isEnding = true }
+  }
+
+  private var isStill: Bool { NSWorkspace.shared.accessibilityDisplayShouldReduceMotion }
+
+  private func animate() {
+    guard isLarge, !isStill, sketch != nil else { motion?.invalidate(); motion = nil; return }
+    guard motion == nil else { return }
+    let timer = Timer(timeInterval: 1.0 / 60, repeats: true) { [weak self] _ in
+      MainActor.assumeIsolated {
+        guard let self else { return }
+        guard let sketch = self.sketch else { return }
+        self.pose.follow(sketch.head, isWriting: !sketch.notes.isEmpty)
+        if self.pose.isEnding, self.pose.isFlat { self.sketch = nil } else { self.needsDisplay = true }
+      }
     }
-    if let last = sketch.notes.last { Self.line(circle, min(1, Double(last.onset) / 100 / sketch.seconds), Self.inner, 0.985, isLarge ? 2 : 1, .white) }
+    RunLoop.main.add(timer, forMode: .common)
+    motion = timer
   }
 
   // MARK: mouse and keys

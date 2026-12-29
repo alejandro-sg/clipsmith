@@ -34,7 +34,10 @@ class Handler(http.server.BaseHTTPRequestHandler):
             self.wfile.write(b'data: {"error": {"code": 500, "message": "odd text"}}\n\n')
             return
         for i in range(0, len(tokens), 2):
-            self.wfile.write(b"data: " + json.dumps({"tokens": tokens[i : i + 2], "stop": False}).encode() + b"\n\n")
+            new = tokens[i : i + 2]
+            # Like llama-server with n_probs: the chosen token, and one an unlikely step above it.
+            tops = [{"top_probs": [{"id": t, "prob": 0.75}, {"id": t + 1, "prob": 0.25}]} for t in new]
+            self.wfile.write(b"data: " + json.dumps({"tokens": new, "completion_probabilities": tops, "stop": False}).encode() + b"\n\n")
         self.wfile.write(b'data: {"tokens": [], "stop": true}\n\n')
 
     def refused(self):

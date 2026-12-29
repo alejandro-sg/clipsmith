@@ -78,7 +78,10 @@ the network.
 - It ignores odd meters. For 3/4, 5/4 and 7/8 the app cuts or extends 4/4 bars.
 - It has no velocity. The app accents the beat instead.
 - The model server only accepts calls from the app, stops with it, and frees most of its memory after 5 minutes unused.
-- The preview uses the plain General MIDI sounds in macOS. Your sounds in Live will be better.
+- The preview plays drums and piano with the Dry Session Kit and Grand Piano that come with Live, read from your copy of Live. The pad
+  is made by Clipsmith. The synth, and drums and piano on a Mac without those Live sounds, use the plain General MIDI sounds in macOS.
+- While a take is written, the record tips back. White towers are the notes the model considered, taller where they were likelier.
+  The colored notes are the ones it wrote, and the wall around the edge shows how unsure it was. With Reduce Motion on, only the notes show.
 
 ## Licences
 

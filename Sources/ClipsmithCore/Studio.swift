@@ -7,8 +7,8 @@ public struct Take: Equatable, Sendable {
 }
 
 public enum Progress: Sendable {
-  /// The model just wrote this note, in the take with this seed.
-  case note(RawNote, seed: Int)
+  /// The model just wrote this note, in the take with this seed. It chose it over the options.
+  case note(RawNote, options: [Option], seed: Int)
   case take(Take)
   case rejected(Rejection, seed: Int)
 }
@@ -31,7 +31,7 @@ public struct Studio: Sendable {
               guard let seed = seeds.next() else { return }
               group.addTask {
                 do {
-                  let raw = try await server.notes(for: request, seed: seed) { stream.yield(.note($0, seed: seed)) }
+                  let raw = try await server.notes(for: request, seed: seed) { stream.yield(.note($0, options: $1, seed: seed)) }
                   return .take(Take(clip: try Clip(raw, request, seed: seed), request: request, seed: seed))
                 } catch let rejection as Rejection {
                   return .rejected(rejection, seed: seed)
