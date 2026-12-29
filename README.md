@@ -1,6 +1,7 @@
 # Clipsmith
 
-[Try it in the browser](https://alejandrosierra.com/clipsmith): play along with takes the app made.
+[Try it in the browser](https://alejandrosierra.com/clipsmith): play along with takes the app made, or download one
+as MIDI.
 
 A Mac companion for Ableton Live. Pick drums, synth, pad or piano, describe a part, and drag the take you like into Live as an
 editable MIDI clip. It runs on your Mac, with no cloud service.
