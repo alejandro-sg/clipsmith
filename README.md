@@ -81,7 +81,7 @@ the network.
 
 ## Licences
 
-The code is under the MIT licence. The website font, Instrument Sans, is under the SIL Open Font License.
+The code is under the MIT licence. The website font, Hedvig Letters Sans, is under the SIL Open Font License.
 
 The model is under the [Llama 3.2 Community License](https://github.com/slSeanWU/MIDI-LLM/blob/main/LICENSE.md). Built with
 Llama. The weights aren't in this repo: `fetch` gets a

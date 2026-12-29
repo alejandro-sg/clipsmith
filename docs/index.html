@@ -4,111 +4,173 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Clipsmith: drums and pads to play over in Ableton Live</title>
 <meta name="description" content="Describe a drum, synth, pad or piano part and get a MIDI clip for Ableton Live. A quick base to play over, made on your Mac.">
+<meta name="theme-color" content="#1F4A41">
 <meta property="og:title" content="Clipsmith">
 <meta property="og:description" content="Drums and pads to play over in Ableton Live, made on your Mac.">
 <meta property="og:image" content="https://alejandro-sg.github.io/clipsmith/card.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="preload" href="instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="hedvig-letters-sans.woff2" as="font" type="font/woff2" crossorigin>
 <style>
-@font-face { font-family: "Instrument Sans"; src: url(instrument-sans.woff2) format("woff2"); font-weight: 400 700; font-stretch: 75% 100%; font-display: swap }
-:root { --ink: #1A171F; --coral: #F28C69; --yellow: #EDC761; --blue: #ABBAF5; --cream: #E8E0CF; --sleeve: var(--blue); --edge: clamp(20px, 5vw, 80px) }
+@font-face { font-family: Hedvig; src: url(hedvig-letters-sans.woff2) format("woff2"); font-display: swap }
+:root { --floor: #1F4A41; --wool: #F4EDDC; --ink: #211A1B; --coral: #F28C69; --edge: clamp(20px, 4.4vw, 72px); --strings: 144px; --guard: 68px; --dock: calc(var(--strings) + var(--guard)) }
 * { box-sizing: border-box; margin: 0 }
-html { scroll-behavior: smooth; -webkit-text-size-adjust: 100% }
-body { font: 500 19px/1.5 "Instrument Sans", "Avenir Next", sans-serif; color: var(--ink); background: var(--ink) }
-h1, h2, h3, .songs, .button, .keys, header { font-stretch: 75%; font-weight: 700 }
-h1 { font-size: clamp(56px, 7.6vw, 128px); line-height: .9; letter-spacing: -.025em; text-wrap: balance }
-h2 { font-size: clamp(42px, 5.4vw, 84px); line-height: .95; letter-spacing: -.02em; text-wrap: balance }
-h3 { font-size: 30px; line-height: 1.1 }
-a { color: inherit; text-underline-offset: 4px; text-decoration-thickness: 2px }
+html { background: var(--floor); -webkit-text-size-adjust: 100% }
+body { font: clamp(18px, 1.2vw, 25px)/1.5 Hedvig, "Avenir Next", sans-serif; color: var(--wool); overflow-x: clip; font-synthesis: none }
+h1, h2, h3 { font-weight: 400; text-wrap: balance }
+h1 { font-size: clamp(29px, 3.05vw, 58px); line-height: 1.12; letter-spacing: -.015em }
+h2 { font-size: clamp(29px, 3.05vw, 58px); line-height: 1.12; letter-spacing: -.015em }
+h3 { font-size: 24px; line-height: 1.2 }
+a { color: inherit; text-underline-offset: 4px; text-decoration-thickness: 1px }
+a:hover { text-decoration-thickness: 3px }
 button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; touch-action: manipulation }
-:focus-visible { outline: 3px solid currentColor; outline-offset: 4px; border-radius: 4px }
-section { padding: clamp(64px, 9vw, 136px) var(--edge) }
-.button { display: inline-block; padding: 14px 26px; border-radius: 99px; background: var(--ink); color: #fff; font-size: 21px; text-decoration: none }
+ul, ol { padding: 0; list-style: none }
+:focus-visible { outline: 3px solid var(--wool); outline-offset: 4px }
+.button { display: inline-block; background: var(--wool); color: var(--ink); padding: 11px 20px; text-decoration: none }
+.button:hover { background: #fff }
 
-.sleeve { background: var(--sleeve); transition: background-color .3s; min-height: 100svh; padding: 24px var(--edge) 40px; display: grid; grid-template: auto 1fr / 1fr minmax(0, min(50vw, 100svh - 268px)); gap: 12px clamp(24px, 4vw, 72px) }
-header { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; font-size: 24px }
-header span { display: flex; gap: 12px; align-items: center }
-header img { width: 40px; height: 40px; margin: -4px }
-.words { align-self: center; padding-bottom: 5vh }
-.words p { font-size: clamp(19px, 1.6vw, 24px); line-height: 1.4; max-width: 30em; margin: 28px 0 32px }
-.deck { align-self: center; min-width: 0 }
-.songs { display: flex; gap: 6px 26px; flex-wrap: wrap; font-size: 22px; margin-bottom: 14px }
-.songs button { min-height: 32px; border-bottom: 3px solid transparent; opacity: .72 }
-.songs [aria-pressed=true] { opacity: 1; border-color: var(--ink) }
-.disc { position: relative; aspect-ratio: 1 }
-canvas { width: 100%; height: 100%; display: block }
-#play { position: absolute; inset: 0; margin: auto; width: 19%; height: 19%; border-radius: 50%; background: var(--sleeve); transition: background-color .3s; display: grid; place-items: center }
-#play:focus-visible { outline-color: #fff; border-radius: 50% }
-#play svg { width: 40% }
-.keys { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; margin-top: 16px; font-size: 20px; color: #fff }
-.keys button { height: 58px; background: var(--ink); border-radius: 6px; touch-action: none; user-select: none; -webkit-user-select: none }
-.keys button.on { background: #fff; color: var(--ink) }
-.keys button:focus-visible { outline-color: var(--ink) }
-.hint { display: flex; justify-content: space-between; gap: 16px; margin-top: 10px; font-size: 17px; min-height: 26px }
-#clear { text-decoration: underline; text-underline-offset: 4px }
-[hidden] { visibility: hidden }
+#floor { position: absolute; inset: 0 0 auto; width: 100%; height: 100svh; display: block }
+.walk #floor { position: fixed; height: 100% }
+.label { position: fixed; left: 0; top: 0; background: #E9D9A6; color: var(--ink); font-size: 16px; line-height: 1; padding: 7px 14px; white-space: nowrap; pointer-events: none; transform-origin: 0 50%; clip-path: polygon(0 0, 3px 25%, 0 50%, 3px 75%, 0 100%, 100% 100%, calc(100% - 3px) 75%, 100% 50%, calc(100% - 3px) 25%, 100% 0) }
+html:not(.walk) .label { display: none }
 
-.use { color: var(--cream) }
-.stages { display: grid; grid-template-columns: repeat(3, 1fr); gap: clamp(28px, 4vw, 64px); margin-top: 64px }
-.stages svg { width: 100%; display: block; margin-bottom: 24px }
-.stages p { margin-top: 8px }
-.fit { background: var(--yellow); display: grid; grid-template-columns: 1.5fr 1fr; gap: 56px clamp(32px, 7vw, 120px) }
-.fit ul { list-style: none; padding: 0; margin-top: 28px }
-.good li { font-size: clamp(25px, 2.7vw, 42px); line-height: 1.12; font-stretch: 75%; font-weight: 600; padding: 13px 0 }
-.bad { align-self: end }
-.bad li { padding: 7px 0 }
-.app { background: var(--cream); display: grid; grid-template-columns: minmax(0, 420px) 1fr; gap: clamp(32px, 7vw, 120px); align-items: center }
-.app img { width: 100%; height: auto; display: block; border-radius: 14px }
-.app dl { display: grid; gap: 24px; margin-top: 40px; max-width: 34em }
-.app dt { font-weight: 700; font-stretch: 75%; font-size: 25px; line-height: 1.2 }
-.app dd { margin: 4px 0 0 }
-.get { background: var(--coral) }
-.get p { max-width: 38em; margin: 24px 0 }
-pre { background: var(--ink); color: #fff; font: 16px/1.75 ui-monospace, Menlo, monospace; padding: 26px 28px; border-radius: 10px; overflow-x: auto; scrollbar-width: none; margin: 32px 0 }
-footer { color: var(--cream); padding: 36px var(--edge); display: flex; flex-wrap: wrap; gap: 8px 32px; font-size: 16px }
+/* The set list: a sheet of paper taped to the floor */
+nav { position: fixed; z-index: 3; right: clamp(20px, 2.4vw, 40px); top: 22px; background: #F7F3E8; color: var(--ink); padding: 20px 22px 16px; rotate: 1.6deg }
+nav::before { content: ""; position: absolute; left: 50%; top: -9px; width: 74px; height: 20px; margin-left: -37px; background: #E9D9A6; rotate: -3deg }
+nav a { display: block; padding: 4px 0; text-decoration: none; font-size: 19px; line-height: 1.3 }
+nav a:hover, nav [aria-current] { text-decoration: underline; text-decoration-thickness: 2px }
+nav :focus-visible, .sheet :focus-visible, .sheet:focus-visible { outline-color: #A8331A }
 
-@media (max-width: 900px) {
-  .sleeve { grid-template: none / minmax(0, 1fr); gap: 24px }
-  .words { padding: 12px 0 }
-  .words p { margin: 18px 0 22px }
-  .stages, .fit, .app { grid-template-columns: minmax(0, 1fr) }
-  .app img { max-width: 360px }
+section { position: relative }
+.walk section { height: 130svh }
+.walk section:last-of-type { height: 100svh }
+.pin { padding: 40px var(--edge); display: grid; align-content: end; gap: 22px }
+.walk .pin { position: sticky; top: 0; height: 100svh; padding: 40px var(--edge) calc(var(--guard) + 44px); transform-origin: 0 0; pointer-events: none }
+.walk .pin > * { pointer-events: auto }
+.walk .off > * { pointer-events: none }
+html:not(.walk) section { background: var(--floor) }
+html:not(.walk) #top { background: none; min-height: 100svh; display: grid; align-items: end }
+html:not(.walk) main { padding-bottom: var(--dock) }
+html:not(.walk) nav { position: absolute }
+
+.walk #top .pin { padding-bottom: calc(var(--dock) + 30px) }
+#top .pin > *, #later .pin > * { max-width: 41vw }
+#top h1 { font-size: clamp(27px, 2.75vw, 54px) }
+#top p, #later p { font-size: clamp(17px, 1.3vw, 24px); line-height: 1.45 }
+#how .pin { grid-template-columns: minmax(0, 23em) 1fr; align-content: center; align-items: center; column-gap: 40px }
+#how ol { display: grid; gap: 14px; margin: 24px 0 }
+#how p + p { margin-top: 14px }
+#how li { list-style: decimal; margin-left: 1.3em; padding-left: 4px }
+#how img { display: block; height: auto; width: min(24vw, 38svh); justify-self: end; margin-top: 16vh; rotate: -1.4deg }
+#uses .pin { grid-template-columns: 1.35fr 1fr; column-gap: 80px; align-items: start }
+#uses ul { display: grid; gap: 10px; margin-top: 18px }
+.good li { font-size: clamp(20px, 1.75vw, 32px); line-height: 1.3 }
+.walk #later .pin { padding-bottom: calc(var(--guard) + 12vh) }
+#get .pin { align-content: center; justify-items: start }
+#get .pin > * { max-width: 37em }
+.sheet { background: #F7F3E8; color: var(--ink); font: clamp(16px, 1.05vw, 20px)/1.7 ui-monospace, Menlo, monospace; padding: 20px 26px; overflow-x: auto; scrollbar-width: none; width: 100% }
+.small { display: flex; flex-wrap: wrap; gap: 4px 28px; font-size: 16px }
+
+/* The guitar in your hands */
+#guitar { position: fixed; z-index: 4; left: 0; right: 0; bottom: 0; height: var(--dock); pointer-events: none }
+#neck { position: absolute; inset: 0 0 var(--guard); transition: transform .45s cubic-bezier(.3, .9, .3, 1), visibility 0s; pointer-events: auto; touch-action: none; cursor: crosshair; user-select: none; -webkit-user-select: none }
+.lowered #neck { transform: translateY(100%); visibility: hidden; transition-delay: 0s, .45s }
+#wood { width: 100%; height: 100%; display: block }
+#neck button { position: absolute; left: 0; width: 100%; height: calc(100% / 6); text-align: left; pointer-events: none }
+#neck button:focus-visible { outline-offset: -3px }
+#neck kbd { font: 16px/1 Hedvig, sans-serif; display: inline-block; width: 26px; margin-left: 12px; padding: 3px 0; text-align: center; background: var(--ink); opacity: 0 }
+.playing #neck kbd { opacity: 1 }
+#guard { position: absolute; inset: auto 0 0; height: var(--guard); background: var(--ink); pointer-events: auto; display: flex; align-items: center; gap: clamp(12px, 2.2vw, 32px); padding: 0 var(--edge) }
+#play { display: flex; align-items: center; gap: 10px; height: 46px; padding: 0 18px 0 14px; border: 2px solid var(--wool); min-width: 98px }
+#play:hover { background: var(--wool); color: var(--ink) }
+#play svg { flex: none; width: 18px; height: 18px; fill: currentColor }
+#songs { display: flex; gap: clamp(12px, 2vw, 28px) }
+#songs button { min-height: 44px; text-decoration: underline transparent 2px; text-underline-offset: 7px }
+#songs button:hover, #songs [aria-pressed=true] { text-decoration-color: var(--coral) }
+#hint { margin-left: auto; text-align: right }
+#clear { text-decoration: underline; text-underline-offset: 4px; min-height: 44px; white-space: nowrap }
+[hidden] { display: none !important }
+@media (hover: none) { #neck kbd { display: none } }
+
+@media (min-width: 761px) and (max-height: 820px) { :root { --strings: 114px } }
+@media (max-width: 760px), (max-width: 1000px) and (orientation: portrait) {
+  :root { --strings: 150px; --guard: 64px }
+  body { font-size: 17px; line-height: 1.42 }
+  nav { left: 0; right: 0; top: 0; rotate: none; display: flex; justify-content: space-between; padding: 0 var(--edge) }
+  nav::before { display: none }
+  nav a { font-size: 16px; padding: 11px 0 }
+  .pin { padding: 64px var(--edge) 32px; gap: 14px }
+  .walk .pin { padding: 64px var(--edge) calc(var(--guard) + 20px) }
+  .walk #top .pin { align-content: start; padding-top: 62px }
+  #top .pin > *, #later .pin > * { max-width: none }
+  #top h1 { font-size: clamp(27px, 5vw, 46px) }
+  .walk #how .pin, .walk #later .pin { align-content: start; padding-top: 64px }
+  #how .pin { grid-template-columns: minmax(0, 1fr) 112px; column-gap: 18px; align-items: end }
+  #how ol { gap: 8px; margin: 14px 0 }
+  #how p + p { margin-top: 8px }
+  #how img { width: 112px; height: auto; margin: 0 }
+  #uses .pin { grid-template-columns: minmax(0, 1fr); gap: 24px }
+  #uses ul { gap: 7px; margin-top: 10px }
+  #get .pin { align-content: end }
+  .sheet { font-size: 14px; padding: 14px 16px }
+  .label { font-size: 16px; padding: 5px 10px }
+  #guard { gap: 14px; justify-content: space-between }
+  #play { min-width: 0; padding: 0 12px }
+  #songs { gap: 14px }
+  #songs button { font-size: 16px; white-space: nowrap }
+  #hint { position: absolute; right: 0; bottom: calc(100% + var(--strings) - 5px); background: var(--ink); padding: 0 var(--edge) 0 14px; font-size: 16px; line-height: 34px }
+  .lowered #hint { display: none }
+  #clear { min-height: 34px }
 }
-@media (hover: none) { .typed { display: none } }
-@media (hover: hover) { .tapped { display: none } }
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important } }
+@media (max-width: 760px) and (max-height: 780px) {
+  :root { --strings: 120px; --guard: 58px }
+  .walk #top .pin { padding-top: 54px; gap: 9px }
+  #top p { font-size: 16px; line-height: 1.36 }
+  #top .button { padding: 7px 16px }
+}
+@media (max-width: 400px) { #play span { display: none } #play { flex: none } }
+@media (max-width: 345px) { #guard { padding: 0 8px; gap: 8px } #songs { gap: 9px } #songs button { font-size: 15px } nav { padding: 0 8px } nav a { font-size: 14px } }
+@media (prefers-reduced-motion: reduce) { #neck { transition: none } }
 </style>
 
-<div class="sleeve">
-  <header><span><img src="icon.svg" alt="">Clipsmith</span><a href="https://github.com/alejandro-sg/clipsmith">GitHub</a></header>
-  <div class="words">
-    <h1>Drums and pads to play over</h1>
-    <p>Describe a part and Clipsmith writes it as a MIDI clip for Ableton Live. Use it as a base, so you can start on your own instrument now and record the real parts later.</p>
-    <a class="button" href="#get">Get Clipsmith</a>
-  </div>
-  <div class="deck">
-    <div class="songs" id="songs" role="group" aria-label="Example"></div>
-    <div class="disc">
-      <canvas id="disc" role="img"></canvas>
-      <button id="play" aria-label="Play"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="shape" fill="#1A171F" d="M6 3l16 9-16 9z"/></svg></button>
-    </div>
-    <div class="keys" id="keys" role="group" aria-label="Your part"></div>
-    <div class="hint"><span id="hint" role="status"></span><button id="clear" hidden>Clear my part</button></div>
+<canvas id="floor" role="img" aria-label="A practice room floor seen from above. Two rugs are woven from a drum take and a keys take that Clipsmith wrote. Tape on each rug marks where the real drums and keyboard will go. A third rug is plain, and fills with your notes when you play."></canvas>
+<div class="label" aria-hidden="true"></div><div class="label" aria-hidden="true"></div><div class="label" aria-hidden="true"></div>
+
+<nav aria-label="Main">
+  <a href="#how">How it works</a><a href="#uses">Uses</a><a href="#later">Real parts</a><a href="#get">Install</a><a href="https://github.com/alejandro-sg/clipsmith">GitHub</a>
+</nav>
+
+<div id="guitar" role="group" aria-label="Play over a take">
+  <div id="neck"><canvas id="wood" aria-hidden="true"></canvas></div>
+  <div id="guard">
+    <button id="play" aria-label="Play"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="shape" d="M5 2l17 10L5 22z"/></svg><span id="word">Play</span></button>
+    <div id="songs" role="group" aria-label="Style"></div>
+    <span id="hint"><span id="say" role="status"></span> <a id="back" href="#top" hidden>Back to the guitar</a><button id="clear" hidden>Clear my notes</button></span>
   </div>
 </div>
 
 <main>
-<section class="use">
-  <h2>A stand-in until you record the real thing</h2>
-  <div class="stages">
-    <div><svg viewBox="0 0 400 268" role="img" aria-label="Drum and pad clips, with an empty track below"><rect x="0" y="25.3" width="5" height="18.2" fill="#F28C69"/><rect x="0" y="50.7" width="12" height="18.2" fill="#F28C69"/><rect x="0" y="0.0" width="18" height="18.2" fill="#F28C69"/><rect x="12" y="25.3" width="5" height="18.2" fill="#F28C69"/><rect x="25" y="25.3" width="5" height="18.2" fill="#F28C69"/><rect x="25" y="50.7" width="18" height="18.2" fill="#F28C69"/><rect x="25" y="0.0" width="18" height="18.2" fill="#F28C69"/><rect x="38" y="25.3" width="5" height="18.2" fill="#F28C69"/><rect x="50" y="25.3" width="5" height="18.2" fill="#F28C69"/><rect x="50" y="50.7" width="12" height="18.2" fill="#F28C69"/><rect x="50" y="0.0" width="24" height="18.2" fill="#F28C69"/><rect x="62" y="25.3" width="5" height="18.2" fill="#F28C69"/><rect x="69" y="25.3" width="5" height="18.2" fill="#F28C69"/><rect x="75" y="25.3" width="5" height="18.2" fill="#F28C69"/><rect x="75" y="50.7" width="12" height="18.2" fill="#F28C69"/><rect x="75" y="0.0" width="24" height="18.2" fill="#F28C69"/><rect x="88" y="25.3" width="5" height="18.2" fill="#F28C69"/><rect x="100" y="25.3" width="5" height="18.2" fill="#F28C69"/><rect x="100" y="50.7" width="12" height="18.2" fill="#F28C69"/><rect x="100" y="0.0" width="18" height="18.2" fill="#F28C69"/><rect x="112" y="25.3" width="5" height="18.2" fill="#F28C69"/><rect x="125" y="25.3" width="5" height="18.2" fill="#F28C69"/><rect x="125" y="50.7" width="12" height="18.2" fill="#F28C69"/><rect x="125" y="0.0" width="18" height="18.2" fill="#F28C69"/><rect x="138" y="25.3" width="5" height="18.2" fill="#F28C69"/><rect x="150" y="25.3" width="5" height="18.2" fill="#F28C69"/><rect x="150" y="50.7" width="12" height="18.2" fill="#F28C69"/><rect x="150" y="0.0" width="24" height="18.2" fill="#F28C69"/><rect x="162" y="25.3" width="5" height="18.2" fill="#F28C69"/><rect x="169" y="25.3" width="5" height="18.2" fill="#F28C69"/><rect x="175" y="25.3" width="5" height="18.2" fill="#F28C69"/><rect x="175" y="50.7" width="12" height="18.2" fill="#F28C69"/><rect x="175" y="0.0" width="24" height="18.2" fill="#F28C69"/><rect x="188" y="25.3" width="5" height="18.2" fill="#F28C69"/><rect x="200" y="25.3" width="5" height="18.2" fill="#F28C69"/><rect x="200" y="50.7" width="12" height="18.2" fill="#F28C69"/><rect x="200" y="0.0" width="18" height="18.2" fill="#F28C69"/><rect x="212" y="25.3" width="5" height="18.2" fill="#F28C69"/><rect x="225" y="25.3" width="5" height="18.2" fill="#F28C69"/><rect x="225" y="50.7" width="18" height="18.2" fill="#F28C69"/><rect x="225" y="0.0" width="18" height="18.2" fill="#F28C69"/><rect x="238" y="25.3" width="5" height="18.2" fill="#F28C69"/><rect x="250" y="25.3" width="5" height="18.2" fill="#F28C69"/><rect x="250" y="50.7" width="12" height="18.2" fill="#F28C69"/><rect x="250" y="0.0" width="24" height="18.2" fill="#F28C69"/><rect x="262" y="25.3" width="5" height="18.2" fill="#F28C69"/><rect x="269" y="25.3" width="5" height="18.2" fill="#F28C69"/><rect x="275" y="25.3" width="5" height="18.2" fill="#F28C69"/><rect x="275" y="50.7" width="12" height="18.2" fill="#F28C69"/><rect x="275" y="0.0" width="24" height="18.2" fill="#F28C69"/><rect x="288" y="25.3" width="5" height="18.2" fill="#F28C69"/><rect x="300" y="25.3" width="5" height="18.2" fill="#F28C69"/><rect x="300" y="50.7" width="18" height="18.2" fill="#F28C69"/><rect x="300" y="0.0" width="18" height="18.2" fill="#F28C69"/><rect x="312" y="25.3" width="5" height="18.2" fill="#F28C69"/><rect x="325" y="25.3" width="5" height="18.2" fill="#F28C69"/><rect x="325" y="50.7" width="12" height="18.2" fill="#F28C69"/><rect x="325" y="0.0" width="24" height="18.2" fill="#F28C69"/><rect x="338" y="25.3" width="5" height="18.2" fill="#F28C69"/><rect x="344" y="25.3" width="5" height="18.2" fill="#F28C69"/><rect x="350" y="25.3" width="5" height="18.2" fill="#F28C69"/><rect x="350" y="50.7" width="12" height="18.2" fill="#F28C69"/><rect x="350" y="0.0" width="24" height="18.2" fill="#F28C69"/><rect x="362" y="25.3" width="5" height="18.2" fill="#F28C69"/><rect x="375" y="25.3" width="5" height="18.2" fill="#F28C69"/><rect x="375" y="50.7" width="12" height="18.2" fill="#F28C69"/><rect x="375" y="0.0" width="24" height="18.2" fill="#F28C69"/><rect x="388" y="25.3" width="5" height="18.2" fill="#F28C69"/><rect x="0" y="119.8" width="12" height="3.4" fill="#ABBAF5"/><rect x="0" y="129.2" width="43" height="3.4" fill="#ABBAF5"/><rect x="0" y="157.8" width="49" height="3.4" fill="#ABBAF5"/><rect x="0" y="138.8" width="49" height="3.4" fill="#ABBAF5"/><rect x="12" y="105.5" width="12" height="3.4" fill="#ABBAF5"/><rect x="25" y="96.0" width="12" height="3.4" fill="#ABBAF5"/><rect x="38" y="105.5" width="12" height="3.4" fill="#ABBAF5"/><rect x="50" y="124.5" width="12" height="3.4" fill="#ABBAF5"/><rect x="50" y="134.0" width="43" height="3.4" fill="#ABBAF5"/><rect x="50" y="153.0" width="49" height="3.4" fill="#ABBAF5"/><rect x="50" y="148.2" width="49" height="3.4" fill="#ABBAF5"/><rect x="62" y="115.0" width="12" height="3.4" fill="#ABBAF5"/><rect x="75" y="100.8" width="12" height="3.4" fill="#ABBAF5"/><rect x="88" y="115.0" width="12" height="3.4" fill="#ABBAF5"/><rect x="100" y="110.2" width="12" height="3.4" fill="#ABBAF5"/><rect x="100" y="119.8" width="24" height="3.4" fill="#ABBAF5"/><rect x="100" y="167.2" width="49" height="3.4" fill="#ABBAF5"/><rect x="100" y="143.5" width="49" height="3.4" fill="#ABBAF5"/><rect x="112" y="100.8" width="12" height="3.4" fill="#ABBAF5"/><rect x="125" y="119.8" width="12" height="3.4" fill="#ABBAF5"/><rect x="138" y="100.8" width="12" height="3.4" fill="#ABBAF5"/><rect x="150" y="115.0" width="12" height="3.4" fill="#ABBAF5"/><rect x="150" y="124.5" width="43" height="3.4" fill="#ABBAF5"/><rect x="150" y="162.5" width="49" height="3.4" fill="#ABBAF5"/><rect x="150" y="134.0" width="49" height="3.4" fill="#ABBAF5"/><rect x="162" y="100.8" width="12" height="3.4" fill="#ABBAF5"/><rect x="175" y="110.2" width="12" height="3.4" fill="#ABBAF5"/><rect x="188" y="100.8" width="12" height="3.4" fill="#ABBAF5"/><rect x="200" y="119.8" width="12" height="3.4" fill="#ABBAF5"/><rect x="200" y="129.2" width="43" height="3.4" fill="#ABBAF5"/><rect x="200" y="157.8" width="49" height="3.4" fill="#ABBAF5"/><rect x="200" y="138.8" width="49" height="3.4" fill="#ABBAF5"/><rect x="212" y="105.5" width="12" height="3.4" fill="#ABBAF5"/><rect x="225" y="96.0" width="12" height="3.4" fill="#ABBAF5"/><rect x="238" y="105.5" width="12" height="3.4" fill="#ABBAF5"/><rect x="250" y="115.0" width="12" height="3.4" fill="#ABBAF5"/><rect x="250" y="153.0" width="49" height="3.4" fill="#ABBAF5"/><rect x="250" y="148.2" width="49" height="3.4" fill="#ABBAF5"/><rect x="250" y="134.0" width="49" height="3.4" fill="#ABBAF5"/><rect x="262" y="100.8" width="12" height="3.4" fill="#ABBAF5"/><rect x="275" y="100.8" width="12" height="3.4" fill="#ABBAF5"/><rect x="288" y="100.8" width="12" height="3.4" fill="#ABBAF5"/><rect x="300" y="110.2" width="12" height="3.4" fill="#ABBAF5"/><rect x="300" y="119.8" width="24" height="3.4" fill="#ABBAF5"/><rect x="300" y="167.2" width="49" height="3.4" fill="#ABBAF5"/><rect x="300" y="143.5" width="49" height="3.4" fill="#ABBAF5"/><rect x="312" y="100.8" width="12" height="3.4" fill="#ABBAF5"/><rect x="325" y="119.8" width="12" height="3.4" fill="#ABBAF5"/><rect x="338" y="100.8" width="12" height="3.4" fill="#ABBAF5"/><rect x="350" y="100.8" width="12" height="3.4" fill="#ABBAF5"/><rect x="350" y="124.5" width="43" height="3.4" fill="#ABBAF5"/><rect x="350" y="162.5" width="49" height="3.4" fill="#ABBAF5"/><rect x="350" y="134.0" width="49" height="3.4" fill="#ABBAF5"/><rect x="362" y="110.2" width="12" height="3.4" fill="#ABBAF5"/><rect x="375" y="100.8" width="12" height="3.4" fill="#ABBAF5"/><rect x="388" y="110.2" width="12" height="3.4" fill="#ABBAF5"/><rect x="1" y="193" width="398" height="74" fill="none" stroke="#E8E0CF" stroke-opacity=".45" stroke-width="2" stroke-dasharray="6 6"/></svg><h3>Make the base</h3><p>Ask for a beat and a pad. Keep the takes that suit your idea and drag them into Live.</p></div>
-    <div><svg viewBox="0 0 400 268" role="img" aria-label="The same clips with a recorded part below"><rect x="0" y="25.3" width="5" height="18.2" fill="#F28C69"/><rect x="0" y="50.7" width="12" height="18.2" fill="#F28C69"/><rect x="0" y="0.0" width="18" height="18.2" fill="#F28C69"/><rect x="12" y="25.3" width="5" height="18.2" fill="#F28C69"/><rect x="25" y="25.3" width="5" height="18.2" fill="#F28C69"/><rect x="25" y="50.7" width="18" height="18.2" fill="#F28C69"/><rect x="25" y="0.0" width="18" height="18.2" fill="#F28C69"/><rect x="38" y="25.3" width="5" height="18.2" fill="#F28C69"/><rect x="50" y="25.3" width="5" height="18.2" fill="#F28C69"/><rect x="50" y="50.7" width="12" height="18.2" fill="#F28C69"/><rect x="50" y="0.0" width="24" height="18.2" fill="#F28C69"/><rect x="62" y="25.3" width="5" height="18.2" fill="#F28C69"/><rect x="69" y="25.3" width="5" height="18.2" fill="#F28C69"/><rect x="75" y="25.3" width="5" height="18.2" fill="#F28C69"/><rect x="75" y="50.7" width="12" height="18.2" fill="#F28C69"/><rect x="75" y="0.0" width="24" height="18.2" fill="#F28C69"/><rect x="88" y="25.3" width="5" height="18.2" fill="#F28C69"/><rect x="100" y="25.3" width="5" height="18.2" fill="#F28C69"/><rect x="100" y="50.7" width="12" height="18.2" fill="#F28C69"/><rect x="100" y="0.0" width="18" height="18.2" fill="#F28C69"/><rect x="112" y="25.3" width="5" height="18.2" fill="#F28C69"/><rect x="125" y="25.3" width="5" height="18.2" fill="#F28C69"/><rect x="125" y="50.7" width="12" height="18.2" fill="#F28C69"/><rect x="125" y="0.0" width="18" height="18.2" fill="#F28C69"/><rect x="138" y="25.3" width="5" height="18.2" fill="#F28C69"/><rect x="150" y="25.3" width="5" height="18.2" fill="#F28C69"/><rect x="150" y="50.7" width="12" height="18.2" fill="#F28C69"/><rect x="150" y="0.0" width="24" height="18.2" fill="#F28C69"/><rect x="162" y="25.3" width="5" height="18.2" fill="#F28C69"/><rect x="169" y="25.3" width="5" height="18.2" fill="#F28C69"/><rect x="175" y="25.3" width="5" height="18.2" fill="#F28C69"/><rect x="175" y="50.7" width="12" height="18.2" fill="#F28C69"/><rect x="175" y="0.0" width="24" height="18.2" fill="#F28C69"/><rect x="188" y="25.3" width="5" height="18.2" fill="#F28C69"/><rect x="200" y="25.3" width="5" height="18.2" fill="#F28C69"/><rect x="200" y="50.7" width="12" height="18.2" fill="#F28C69"/><rect x="200" y="0.0" width="18" height="18.2" fill="#F28C69"/><rect x="212" y="25.3" width="5" height="18.2" fill="#F28C69"/><rect x="225" y="25.3" width="5" height="18.2" fill="#F28C69"/><rect x="225" y="50.7" width="18" height="18.2" fill="#F28C69"/><rect x="225" y="0.0" width="18" height="18.2" fill="#F28C69"/><rect x="238" y="25.3" width="5" height="18.2" fill="#F28C69"/><rect x="250" y="25.3" width="5" height="18.2" fill="#F28C69"/><rect x="250" y="50.7" width="12" height="18.2" fill="#F28C69"/><rect x="250" y="0.0" width="24" height="18.2" fill="#F28C69"/><rect x="262" y="25.3" width="5" height="18.2" fill="#F28C69"/><rect x="269" y="25.3" width="5" height="18.2" fill="#F28C69"/><rect x="275" y="25.3" width="5" height="18.2" fill="#F28C69"/><rect x="275" y="50.7" width="12" height="18.2" fill="#F28C69"/><rect x="275" y="0.0" width="24" height="18.2" fill="#F28C69"/><rect x="288" y="25.3" width="5" height="18.2" fill="#F28C69"/><rect x="300" y="25.3" width="5" height="18.2" fill="#F28C69"/><rect x="300" y="50.7" width="18" height="18.2" fill="#F28C69"/><rect x="300" y="0.0" width="18" height="18.2" fill="#F28C69"/><rect x="312" y="25.3" width="5" height="18.2" fill="#F28C69"/><rect x="325" y="25.3" width="5" height="18.2" fill="#F28C69"/><rect x="325" y="50.7" width="12" height="18.2" fill="#F28C69"/><rect x="325" y="0.0" width="24" height="18.2" fill="#F28C69"/><rect x="338" y="25.3" width="5" height="18.2" fill="#F28C69"/><rect x="344" y="25.3" width="5" height="18.2" fill="#F28C69"/><rect x="350" y="25.3" width="5" height="18.2" fill="#F28C69"/><rect x="350" y="50.7" width="12" height="18.2" fill="#F28C69"/><rect x="350" y="0.0" width="24" height="18.2" fill="#F28C69"/><rect x="362" y="25.3" width="5" height="18.2" fill="#F28C69"/><rect x="375" y="25.3" width="5" height="18.2" fill="#F28C69"/><rect x="375" y="50.7" width="12" height="18.2" fill="#F28C69"/><rect x="375" y="0.0" width="24" height="18.2" fill="#F28C69"/><rect x="388" y="25.3" width="5" height="18.2" fill="#F28C69"/><rect x="0" y="119.8" width="12" height="3.4" fill="#ABBAF5"/><rect x="0" y="129.2" width="43" height="3.4" fill="#ABBAF5"/><rect x="0" y="157.8" width="49" height="3.4" fill="#ABBAF5"/><rect x="0" y="138.8" width="49" height="3.4" fill="#ABBAF5"/><rect x="12" y="105.5" width="12" height="3.4" fill="#ABBAF5"/><rect x="25" y="96.0" width="12" height="3.4" fill="#ABBAF5"/><rect x="38" y="105.5" width="12" height="3.4" fill="#ABBAF5"/><rect x="50" y="124.5" width="12" height="3.4" fill="#ABBAF5"/><rect x="50" y="134.0" width="43" height="3.4" fill="#ABBAF5"/><rect x="50" y="153.0" width="49" height="3.4" fill="#ABBAF5"/><rect x="50" y="148.2" width="49" height="3.4" fill="#ABBAF5"/><rect x="62" y="115.0" width="12" height="3.4" fill="#ABBAF5"/><rect x="75" y="100.8" width="12" height="3.4" fill="#ABBAF5"/><rect x="88" y="115.0" width="12" height="3.4" fill="#ABBAF5"/><rect x="100" y="110.2" width="12" height="3.4" fill="#ABBAF5"/><rect x="100" y="119.8" width="24" height="3.4" fill="#ABBAF5"/><rect x="100" y="167.2" width="49" height="3.4" fill="#ABBAF5"/><rect x="100" y="143.5" width="49" height="3.4" fill="#ABBAF5"/><rect x="112" y="100.8" width="12" height="3.4" fill="#ABBAF5"/><rect x="125" y="119.8" width="12" height="3.4" fill="#ABBAF5"/><rect x="138" y="100.8" width="12" height="3.4" fill="#ABBAF5"/><rect x="150" y="115.0" width="12" height="3.4" fill="#ABBAF5"/><rect x="150" y="124.5" width="43" height="3.4" fill="#ABBAF5"/><rect x="150" y="162.5" width="49" height="3.4" fill="#ABBAF5"/><rect x="150" y="134.0" width="49" height="3.4" fill="#ABBAF5"/><rect x="162" y="100.8" width="12" height="3.4" fill="#ABBAF5"/><rect x="175" y="110.2" width="12" height="3.4" fill="#ABBAF5"/><rect x="188" y="100.8" width="12" height="3.4" fill="#ABBAF5"/><rect x="200" y="119.8" width="12" height="3.4" fill="#ABBAF5"/><rect x="200" y="129.2" width="43" height="3.4" fill="#ABBAF5"/><rect x="200" y="157.8" width="49" height="3.4" fill="#ABBAF5"/><rect x="200" y="138.8" width="49" height="3.4" fill="#ABBAF5"/><rect x="212" y="105.5" width="12" height="3.4" fill="#ABBAF5"/><rect x="225" y="96.0" width="12" height="3.4" fill="#ABBAF5"/><rect x="238" y="105.5" width="12" height="3.4" fill="#ABBAF5"/><rect x="250" y="115.0" width="12" height="3.4" fill="#ABBAF5"/><rect x="250" y="153.0" width="49" height="3.4" fill="#ABBAF5"/><rect x="250" y="148.2" width="49" height="3.4" fill="#ABBAF5"/><rect x="250" y="134.0" width="49" height="3.4" fill="#ABBAF5"/><rect x="262" y="100.8" width="12" height="3.4" fill="#ABBAF5"/><rect x="275" y="100.8" width="12" height="3.4" fill="#ABBAF5"/><rect x="288" y="100.8" width="12" height="3.4" fill="#ABBAF5"/><rect x="300" y="110.2" width="12" height="3.4" fill="#ABBAF5"/><rect x="300" y="119.8" width="24" height="3.4" fill="#ABBAF5"/><rect x="300" y="167.2" width="49" height="3.4" fill="#ABBAF5"/><rect x="300" y="143.5" width="49" height="3.4" fill="#ABBAF5"/><rect x="312" y="100.8" width="12" height="3.4" fill="#ABBAF5"/><rect x="325" y="119.8" width="12" height="3.4" fill="#ABBAF5"/><rect x="338" y="100.8" width="12" height="3.4" fill="#ABBAF5"/><rect x="350" y="100.8" width="12" height="3.4" fill="#ABBAF5"/><rect x="350" y="124.5" width="43" height="3.4" fill="#ABBAF5"/><rect x="350" y="162.5" width="49" height="3.4" fill="#ABBAF5"/><rect x="350" y="134.0" width="49" height="3.4" fill="#ABBAF5"/><rect x="362" y="110.2" width="12" height="3.4" fill="#ABBAF5"/><rect x="375" y="100.8" width="12" height="3.4" fill="#ABBAF5"/><rect x="388" y="110.2" width="12" height="3.4" fill="#ABBAF5"/><rect x="0" y="222" width="3" height="15" fill="#fff"/><rect x="5" y="220" width="3" height="20" fill="#fff"/><rect x="10" y="216" width="3" height="27" fill="#fff"/><rect x="15" y="215" width="3" height="30" fill="#fff"/><rect x="20" y="214" width="3" height="33" fill="#fff"/><rect x="25" y="210" width="3" height="39" fill="#fff"/><rect x="30" y="206" width="3" height="48" fill="#fff"/><rect x="35" y="206" width="3" height="48" fill="#fff"/><rect x="40" y="206" width="3" height="48" fill="#fff"/><rect x="45" y="209" width="3" height="41" fill="#fff"/><rect x="50" y="208" width="3" height="44" fill="#fff"/><rect x="55" y="210" width="3" height="40" fill="#fff"/><rect x="60" y="212" width="3" height="36" fill="#fff"/><rect x="65" y="213" width="3" height="33" fill="#fff"/><rect x="70" y="214" width="3" height="32" fill="#fff"/><rect x="75" y="212" width="3" height="35" fill="#fff"/><rect x="80" y="215" width="3" height="31" fill="#fff"/><rect x="85" y="217" width="3" height="27" fill="#fff"/><rect x="90" y="218" width="3" height="23" fill="#fff"/><rect x="95" y="222" width="3" height="17" fill="#fff"/><rect x="100" y="221" width="3" height="19" fill="#fff"/><rect x="105" y="217" width="3" height="27" fill="#fff"/><rect x="110" y="213" width="3" height="33" fill="#fff"/><rect x="115" y="210" width="3" height="39" fill="#fff"/><rect x="120" y="208" width="3" height="44" fill="#fff"/><rect x="125" y="211" width="3" height="37" fill="#fff"/><rect x="130" y="207" width="3" height="45" fill="#fff"/><rect x="135" y="206" width="3" height="47" fill="#fff"/><rect x="140" y="207" width="3" height="45" fill="#fff"/><rect x="145" y="210" width="3" height="41" fill="#fff"/><rect x="150" y="208" width="3" height="43" fill="#fff"/><rect x="155" y="212" width="3" height="37" fill="#fff"/><rect x="160" y="208" width="3" height="44" fill="#fff"/><rect x="165" y="210" width="3" height="40" fill="#fff"/><rect x="170" y="213" width="3" height="34" fill="#fff"/><rect x="175" y="216" width="3" height="28" fill="#fff"/><rect x="180" y="215" width="3" height="30" fill="#fff"/><rect x="185" y="218" width="3" height="24" fill="#fff"/><rect x="190" y="219" width="3" height="22" fill="#fff"/><rect x="195" y="221" width="3" height="18" fill="#fff"/><rect x="200" y="218" width="3" height="23" fill="#fff"/><rect x="205" y="216" width="3" height="28" fill="#fff"/><rect x="210" y="212" width="3" height="35" fill="#fff"/><rect x="215" y="211" width="3" height="37" fill="#fff"/><rect x="220" y="211" width="3" height="37" fill="#fff"/><rect x="225" y="209" width="3" height="41" fill="#fff"/><rect x="230" y="205" width="3" height="49" fill="#fff"/><rect x="235" y="210" width="3" height="40" fill="#fff"/><rect x="240" y="210" width="3" height="40" fill="#fff"/><rect x="245" y="207" width="3" height="46" fill="#fff"/><rect x="250" y="210" width="3" height="40" fill="#fff"/><rect x="255" y="209" width="3" height="41" fill="#fff"/><rect x="260" y="211" width="3" height="38" fill="#fff"/><rect x="265" y="213" width="3" height="34" fill="#fff"/><rect x="270" y="212" width="3" height="36" fill="#fff"/><rect x="275" y="217" width="3" height="26" fill="#fff"/><rect x="280" y="218" width="3" height="24" fill="#fff"/><rect x="285" y="220" width="3" height="20" fill="#fff"/><rect x="290" y="221" width="3" height="19" fill="#fff"/><rect x="295" y="221" width="3" height="17" fill="#fff"/><rect x="300" y="217" width="3" height="26" fill="#fff"/><rect x="305" y="213" width="3" height="34" fill="#fff"/><rect x="310" y="213" width="3" height="35" fill="#fff"/><rect x="315" y="209" width="3" height="41" fill="#fff"/><rect x="320" y="206" width="3" height="48" fill="#fff"/><rect x="325" y="210" width="3" height="40" fill="#fff"/><rect x="330" y="210" width="3" height="41" fill="#fff"/><rect x="335" y="209" width="3" height="43" fill="#fff"/><rect x="340" y="205" width="3" height="49" fill="#fff"/><rect x="345" y="207" width="3" height="46" fill="#fff"/><rect x="350" y="210" width="3" height="39" fill="#fff"/><rect x="355" y="211" width="3" height="38" fill="#fff"/><rect x="360" y="213" width="3" height="34" fill="#fff"/><rect x="365" y="213" width="3" height="33" fill="#fff"/><rect x="370" y="217" width="3" height="26" fill="#fff"/><rect x="375" y="216" width="3" height="28" fill="#fff"/><rect x="380" y="217" width="3" height="26" fill="#fff"/><rect x="385" y="219" width="3" height="22" fill="#fff"/><rect x="390" y="221" width="3" height="18" fill="#fff"/><rect x="395" y="219" width="3" height="23" fill="#fff"/></svg><h3>Play your part</h3><p>Write and record your guitar, bass or vocals with something behind you.</p></div>
-    <div><svg viewBox="0 0 400 268" role="img" aria-label="Three recorded parts"><rect x="0" y="9" width="3" height="57" fill="#F28C69"/><rect x="5" y="31" width="3" height="14" fill="#F28C69"/><rect x="10" y="30" width="3" height="17" fill="#F28C69"/><rect x="15" y="30" width="3" height="16" fill="#F28C69"/><rect x="20" y="31" width="3" height="14" fill="#F28C69"/><rect x="25" y="10" width="3" height="56" fill="#F28C69"/><rect x="30" y="30" width="3" height="15" fill="#F28C69"/><rect x="35" y="30" width="3" height="16" fill="#F28C69"/><rect x="40" y="31" width="3" height="14" fill="#F28C69"/><rect x="45" y="31" width="3" height="13" fill="#F28C69"/><rect x="50" y="5" width="3" height="65" fill="#F28C69"/><rect x="55" y="31" width="3" height="13" fill="#F28C69"/><rect x="60" y="31" width="3" height="14" fill="#F28C69"/><rect x="65" y="30" width="3" height="17" fill="#F28C69"/><rect x="70" y="31" width="3" height="14" fill="#F28C69"/><rect x="75" y="17" width="3" height="43" fill="#F28C69"/><rect x="80" y="32" width="3" height="13" fill="#F28C69"/><rect x="85" y="31" width="3" height="13" fill="#F28C69"/><rect x="90" y="30" width="3" height="16" fill="#F28C69"/><rect x="95" y="31" width="3" height="14" fill="#F28C69"/><rect x="100" y="7" width="3" height="63" fill="#F28C69"/><rect x="105" y="32" width="3" height="13" fill="#F28C69"/><rect x="110" y="30" width="3" height="17" fill="#F28C69"/><rect x="115" y="31" width="3" height="14" fill="#F28C69"/><rect x="120" y="31" width="3" height="13" fill="#F28C69"/><rect x="125" y="16" width="3" height="44" fill="#F28C69"/><rect x="130" y="32" width="3" height="13" fill="#F28C69"/><rect x="135" y="31" width="3" height="13" fill="#F28C69"/><rect x="140" y="30" width="3" height="15" fill="#F28C69"/><rect x="145" y="31" width="3" height="13" fill="#F28C69"/><rect x="150" y="9" width="3" height="58" fill="#F28C69"/><rect x="155" y="31" width="3" height="15" fill="#F28C69"/><rect x="160" y="31" width="3" height="14" fill="#F28C69"/><rect x="165" y="30" width="3" height="17" fill="#F28C69"/><rect x="170" y="31" width="3" height="13" fill="#F28C69"/><rect x="175" y="13" width="3" height="50" fill="#F28C69"/><rect x="180" y="30" width="3" height="16" fill="#F28C69"/><rect x="185" y="31" width="3" height="14" fill="#F28C69"/><rect x="190" y="30" width="3" height="17" fill="#F28C69"/><rect x="195" y="31" width="3" height="15" fill="#F28C69"/><rect x="200" y="7" width="3" height="62" fill="#F28C69"/><rect x="205" y="31" width="3" height="14" fill="#F28C69"/><rect x="210" y="32" width="3" height="13" fill="#F28C69"/><rect x="215" y="31" width="3" height="14" fill="#F28C69"/><rect x="220" y="31" width="3" height="14" fill="#F28C69"/><rect x="225" y="10" width="3" height="55" fill="#F28C69"/><rect x="230" y="30" width="3" height="16" fill="#F28C69"/><rect x="235" y="31" width="3" height="15" fill="#F28C69"/><rect x="240" y="32" width="3" height="13" fill="#F28C69"/><rect x="245" y="31" width="3" height="14" fill="#F28C69"/><rect x="250" y="7" width="3" height="62" fill="#F28C69"/><rect x="255" y="31" width="3" height="13" fill="#F28C69"/><rect x="260" y="31" width="3" height="14" fill="#F28C69"/><rect x="265" y="30" width="3" height="16" fill="#F28C69"/><rect x="270" y="31" width="3" height="13" fill="#F28C69"/><rect x="275" y="16" width="3" height="43" fill="#F28C69"/><rect x="280" y="30" width="3" height="16" fill="#F28C69"/><rect x="285" y="31" width="3" height="15" fill="#F28C69"/><rect x="290" y="30" width="3" height="17" fill="#F28C69"/><rect x="295" y="31" width="3" height="14" fill="#F28C69"/><rect x="300" y="1" width="3" height="74" fill="#F28C69"/><rect x="305" y="30" width="3" height="15" fill="#F28C69"/><rect x="310" y="30" width="3" height="16" fill="#F28C69"/><rect x="315" y="30" width="3" height="16" fill="#F28C69"/><rect x="320" y="31" width="3" height="15" fill="#F28C69"/><rect x="325" y="16" width="3" height="44" fill="#F28C69"/><rect x="330" y="31" width="3" height="13" fill="#F28C69"/><rect x="335" y="30" width="3" height="16" fill="#F28C69"/><rect x="340" y="30" width="3" height="16" fill="#F28C69"/><rect x="345" y="30" width="3" height="16" fill="#F28C69"/><rect x="350" y="6" width="3" height="63" fill="#F28C69"/><rect x="355" y="30" width="3" height="15" fill="#F28C69"/><rect x="360" y="30" width="3" height="16" fill="#F28C69"/><rect x="365" y="30" width="3" height="15" fill="#F28C69"/><rect x="370" y="30" width="3" height="16" fill="#F28C69"/><rect x="375" y="13" width="3" height="50" fill="#F28C69"/><rect x="380" y="30" width="3" height="15" fill="#F28C69"/><rect x="385" y="30" width="3" height="15" fill="#F28C69"/><rect x="390" y="31" width="3" height="14" fill="#F28C69"/><rect x="395" y="30" width="3" height="16" fill="#F28C69"/><rect x="0" y="117" width="3" height="34" fill="#ABBAF5"/><rect x="5" y="120" width="3" height="28" fill="#ABBAF5"/><rect x="10" y="115" width="3" height="39" fill="#ABBAF5"/><rect x="15" y="114" width="3" height="41" fill="#ABBAF5"/><rect x="20" y="114" width="3" height="40" fill="#ABBAF5"/><rect x="25" y="117" width="3" height="35" fill="#ABBAF5"/><rect x="30" y="111" width="3" height="47" fill="#ABBAF5"/><rect x="35" y="115" width="3" height="39" fill="#ABBAF5"/><rect x="40" y="108" width="3" height="51" fill="#ABBAF5"/><rect x="45" y="109" width="3" height="49" fill="#ABBAF5"/><rect x="50" y="113" width="3" height="42" fill="#ABBAF5"/><rect x="55" y="111" width="3" height="45" fill="#ABBAF5"/><rect x="60" y="107" width="3" height="53" fill="#ABBAF5"/><rect x="65" y="107" width="3" height="53" fill="#ABBAF5"/><rect x="70" y="105" width="3" height="57" fill="#ABBAF5"/><rect x="75" y="104" width="3" height="61" fill="#ABBAF5"/><rect x="80" y="109" width="3" height="51" fill="#ABBAF5"/><rect x="85" y="110" width="3" height="48" fill="#ABBAF5"/><rect x="90" y="103" width="3" height="63" fill="#ABBAF5"/><rect x="95" y="110" width="3" height="49" fill="#ABBAF5"/><rect x="100" y="103" width="3" height="63" fill="#ABBAF5"/><rect x="105" y="109" width="3" height="50" fill="#ABBAF5"/><rect x="110" y="103" width="3" height="61" fill="#ABBAF5"/><rect x="115" y="104" width="3" height="61" fill="#ABBAF5"/><rect x="120" y="103" width="3" height="62" fill="#ABBAF5"/><rect x="125" y="106" width="3" height="56" fill="#ABBAF5"/><rect x="130" y="104" width="3" height="60" fill="#ABBAF5"/><rect x="135" y="110" width="3" height="49" fill="#ABBAF5"/><rect x="140" y="107" width="3" height="55" fill="#ABBAF5"/><rect x="145" y="110" width="3" height="48" fill="#ABBAF5"/><rect x="150" y="106" width="3" height="55" fill="#ABBAF5"/><rect x="155" y="108" width="3" height="52" fill="#ABBAF5"/><rect x="160" y="111" width="3" height="46" fill="#ABBAF5"/><rect x="165" y="111" width="3" height="45" fill="#ABBAF5"/><rect x="170" y="115" width="3" height="37" fill="#ABBAF5"/><rect x="175" y="116" width="3" height="36" fill="#ABBAF5"/><rect x="180" y="114" width="3" height="41" fill="#ABBAF5"/><rect x="185" y="115" width="3" height="38" fill="#ABBAF5"/><rect x="190" y="114" width="3" height="39" fill="#ABBAF5"/><rect x="195" y="117" width="3" height="35" fill="#ABBAF5"/><rect x="200" y="120" width="3" height="28" fill="#ABBAF5"/><rect x="205" y="120" width="3" height="28" fill="#ABBAF5"/><rect x="210" y="119" width="3" height="30" fill="#ABBAF5"/><rect x="215" y="121" width="3" height="26" fill="#ABBAF5"/><rect x="220" y="124" width="3" height="20" fill="#ABBAF5"/><rect x="225" y="122" width="3" height="24" fill="#ABBAF5"/><rect x="230" y="123" width="3" height="21" fill="#ABBAF5"/><rect x="235" y="126" width="3" height="16" fill="#ABBAF5"/><rect x="240" y="126" width="3" height="16" fill="#ABBAF5"/><rect x="245" y="127" width="3" height="14" fill="#ABBAF5"/><rect x="250" y="127" width="3" height="14" fill="#ABBAF5"/><rect x="255" y="129" width="3" height="11" fill="#ABBAF5"/><rect x="260" y="129" width="3" height="9" fill="#ABBAF5"/><rect x="265" y="130" width="3" height="8" fill="#ABBAF5"/><rect x="270" y="130" width="3" height="8" fill="#ABBAF5"/><rect x="275" y="131" width="3" height="6" fill="#ABBAF5"/><rect x="280" y="132" width="3" height="5" fill="#ABBAF5"/><rect x="285" y="132" width="3" height="5" fill="#ABBAF5"/><rect x="290" y="132" width="3" height="5" fill="#ABBAF5"/><rect x="295" y="132" width="3" height="4" fill="#ABBAF5"/><rect x="300" y="132" width="3" height="3" fill="#ABBAF5"/><rect x="305" y="132" width="3" height="4" fill="#ABBAF5"/><rect x="310" y="132" width="3" height="4" fill="#ABBAF5"/><rect x="315" y="132" width="3" height="3" fill="#ABBAF5"/><rect x="320" y="132" width="3" height="4" fill="#ABBAF5"/><rect x="325" y="132" width="3" height="4" fill="#ABBAF5"/><rect x="330" y="132" width="3" height="5" fill="#ABBAF5"/><rect x="335" y="131" width="3" height="6" fill="#ABBAF5"/><rect x="340" y="131" width="3" height="7" fill="#ABBAF5"/><rect x="345" y="130" width="3" height="9" fill="#ABBAF5"/><rect x="350" y="130" width="3" height="8" fill="#ABBAF5"/><rect x="355" y="128" width="3" height="12" fill="#ABBAF5"/><rect x="360" y="129" width="3" height="11" fill="#ABBAF5"/><rect x="365" y="128" width="3" height="12" fill="#ABBAF5"/><rect x="370" y="126" width="3" height="15" fill="#ABBAF5"/><rect x="375" y="126" width="3" height="16" fill="#ABBAF5"/><rect x="380" y="125" width="3" height="19" fill="#ABBAF5"/><rect x="385" y="123" width="3" height="23" fill="#ABBAF5"/><rect x="390" y="122" width="3" height="24" fill="#ABBAF5"/><rect x="395" y="123" width="3" height="21" fill="#ABBAF5"/><rect x="0" y="222" width="3" height="16" fill="#fff"/><rect x="5" y="218" width="3" height="23" fill="#fff"/><rect x="10" y="216" width="3" height="28" fill="#fff"/><rect x="15" y="212" width="3" height="35" fill="#fff"/><rect x="20" y="211" width="3" height="37" fill="#fff"/><rect x="25" y="212" width="3" height="35" fill="#fff"/><rect x="30" y="210" width="3" height="40" fill="#fff"/><rect x="35" y="206" width="3" height="49" fill="#fff"/><rect x="40" y="209" width="3" height="43" fill="#fff"/><rect x="45" y="206" width="3" height="48" fill="#fff"/><rect x="50" y="205" width="3" height="50" fill="#fff"/><rect x="55" y="208" width="3" height="44" fill="#fff"/><rect x="60" y="209" width="3" height="42" fill="#fff"/><rect x="65" y="211" width="3" height="39" fill="#fff"/><rect x="70" y="214" width="3" height="33" fill="#fff"/><rect x="75" y="212" width="3" height="35" fill="#fff"/><rect x="80" y="216" width="3" height="28" fill="#fff"/><rect x="85" y="216" width="3" height="28" fill="#fff"/><rect x="90" y="220" width="3" height="20" fill="#fff"/><rect x="95" y="220" width="3" height="20" fill="#fff"/><rect x="100" y="219" width="3" height="22" fill="#fff"/><rect x="105" y="217" width="3" height="27" fill="#fff"/><rect x="110" y="215" width="3" height="31" fill="#fff"/><rect x="115" y="214" width="3" height="32" fill="#fff"/><rect x="120" y="209" width="3" height="42" fill="#fff"/><rect x="125" y="210" width="3" height="41" fill="#fff"/><rect x="130" y="207" width="3" height="46" fill="#fff"/><rect x="135" y="210" width="3" height="40" fill="#fff"/><rect x="140" y="210" width="3" height="40" fill="#fff"/><rect x="145" y="210" width="3" height="40" fill="#fff"/><rect x="150" y="206" width="3" height="47" fill="#fff"/><rect x="155" y="211" width="3" height="38" fill="#fff"/><rect x="160" y="208" width="3" height="44" fill="#fff"/><rect x="165" y="212" width="3" height="35" fill="#fff"/><rect x="170" y="213" width="3" height="34" fill="#fff"/><rect x="175" y="216" width="3" height="29" fill="#fff"/><rect x="180" y="216" width="3" height="27" fill="#fff"/><rect x="185" y="220" width="3" height="20" fill="#fff"/><rect x="190" y="220" width="3" height="19" fill="#fff"/><rect x="195" y="221" width="3" height="19" fill="#fff"/><rect x="200" y="219" width="3" height="21" fill="#fff"/><rect x="205" y="215" width="3" height="30" fill="#fff"/><rect x="210" y="214" width="3" height="32" fill="#fff"/><rect x="215" y="212" width="3" height="36" fill="#fff"/><rect x="220" y="212" width="3" height="36" fill="#fff"/><rect x="225" y="211" width="3" height="38" fill="#fff"/><rect x="230" y="204" width="3" height="51" fill="#fff"/><rect x="235" y="205" width="3" height="50" fill="#fff"/><rect x="240" y="205" width="3" height="50" fill="#fff"/><rect x="245" y="206" width="3" height="49" fill="#fff"/><rect x="250" y="206" width="3" height="49" fill="#fff"/><rect x="255" y="212" width="3" height="37" fill="#fff"/><rect x="260" y="210" width="3" height="39" fill="#fff"/><rect x="265" y="212" width="3" height="35" fill="#fff"/><rect x="270" y="214" width="3" height="33" fill="#fff"/><rect x="275" y="214" width="3" height="32" fill="#fff"/><rect x="280" y="217" width="3" height="27" fill="#fff"/><rect x="285" y="218" width="3" height="24" fill="#fff"/><rect x="290" y="222" width="3" height="16" fill="#fff"/><rect x="295" y="220" width="3" height="19" fill="#fff"/><rect x="300" y="216" width="3" height="28" fill="#fff"/><rect x="305" y="213" width="3" height="34" fill="#fff"/><rect x="310" y="211" width="3" height="38" fill="#fff"/><rect x="315" y="208" width="3" height="44" fill="#fff"/><rect x="320" y="210" width="3" height="41" fill="#fff"/><rect x="325" y="205" width="3" height="51" fill="#fff"/><rect x="330" y="207" width="3" height="45" fill="#fff"/><rect x="335" y="206" width="3" height="48" fill="#fff"/><rect x="340" y="204" width="3" height="51" fill="#fff"/><rect x="345" y="206" width="3" height="47" fill="#fff"/><rect x="350" y="210" width="3" height="40" fill="#fff"/><rect x="355" y="211" width="3" height="37" fill="#fff"/><rect x="360" y="212" width="3" height="35" fill="#fff"/><rect x="365" y="212" width="3" height="35" fill="#fff"/><rect x="370" y="213" width="3" height="35" fill="#fff"/><rect x="375" y="215" width="3" height="30" fill="#fff"/><rect x="380" y="219" width="3" height="23" fill="#fff"/><rect x="385" y="220" width="3" height="19" fill="#fff"/><rect x="390" y="221" width="3" height="18" fill="#fff"/><rect x="395" y="221" width="3" height="19" fill="#fff"/></svg><h3>Replace the base</h3><p>Record real drums and keys over the clips, once the song has a shape.</p></div>
-  </div>
-</section>
+<section id="top"><div class="pin">
+  <h1>Clipsmith writes drum and pad parts for you to play over in Ableton Live</h1>
+  <p>Describe a part and drag it in as a MIDI clip. It’s a quick base, so you can start on your guitar, bass or vocals now and record the real drums and keys later.</p>
+  <p><a class="button" href="#get">Install the free Mac app</a></p>
+</div></section>
 
-<section class="fit">
+<section id="how"><div class="pin">
+  <div>
+    <h2>How it works</h2>
+    <ol>
+      <li>Pick drums, synth, pad or piano, and describe the part in a sentence.</li>
+      <li>Listen to the takes it writes, and keep the one that suits your idea.</li>
+      <li>Drag it into Live. You can edit every note and use your own sounds.</li>
+    </ol>
+    <p>The model runs on your Mac. There’s no account, and your ideas aren’t uploaded.</p>
+    <p>The rugs are real takes from the app. Each shape is a note, in order from left to right.</p>
+  </div>
+  <img src="app.png" width="880" height="1432" alt="The Clipsmith window: a request for indie rock drums, 4 bars of 4/4 at 120 BPM, above a round drawing of the take that is playing.">
+</div></section>
+
+<section id="uses"><div class="pin">
   <div class="good">
     <h2>Good for</h2>
     <ul>
@@ -118,55 +180,52 @@ footer { color: var(--cream); padding: 36px var(--edge); display: flex; flex-wra
       <li>Showing your drummer the kind of part you mean</li>
     </ul>
   </div>
-  <div class="bad">
+  <div>
     <h3>Not for</h3>
     <ul>
-      <li>Final parts. They’re sketches, with simple accents.</li>
+      <li>Final parts. These are sketches, with simple accents.</li>
       <li>Whole songs. A clip is 1 to 8 bars.</li>
       <li>Every genre. It’s set up for indie and alt rock, prog rock and dream pop.</li>
     </ul>
   </div>
-</section>
+</div></section>
 
-<section class="app">
-  <img src="app.png" width="880" height="1432" loading="lazy" alt="The Clipsmith window: a request for indie rock drums, 4 bars of 4/4 at 120 BPM, above a round drawing of the take that is playing.">
-  <div>
-    <h2>Each take is a record</h2>
-    <dl>
-      <div><dt>Ask in a sentence</dt><dd>Pick the instrument, then click a word to change the style, key, length, meter or tempo.</dd></div>
-      <div><dt>Shape it</dt><dd>One turn is the whole loop. Click a ring to mute that drum or note. Turn the rim to move where the loop starts.</dd></div>
-      <div><dt>Drag it into Live</dt><dd>It’s a normal MIDI clip, so you can edit every note and use your own sounds.</dd></div>
-      <div><dt>It stays on your Mac</dt><dd>The model runs on your computer. There’s no account, and your ideas aren’t uploaded.</dd></div>
-    </dl>
-  </div>
-</section>
+<section id="later"><div class="pin">
+  <h2>Later, record the real drums and keys</h2>
+  <p>The clips hold their place while you write. When the song has a shape, record the real parts and take the clips out.</p>
+</div></section>
 
-<section class="get" id="get">
-  <h2>Get Clipsmith</h2>
-  <p>You build it yourself for now, in Terminal. It needs an Apple silicon Mac with macOS 15 or later, Apple’s Command Line Tools and <a href="https://brew.sh">Homebrew</a>. The model is a 1.84 GB download.</p>
-<pre tabindex="0"><code>brew install llama.cpp uv
+<section id="get"><div class="pin">
+  <h2>Install Clipsmith</h2>
+  <p>For now you build it yourself, in Terminal. You need an Apple silicon Mac with macOS 15 or later, Apple’s Command Line Tools and <a href="https://brew.sh">Homebrew</a>. The model is a 1.84&nbsp;GB download.</p>
+<pre class="sheet" tabindex="0" role="region" aria-label="Install commands"><code>brew install llama.cpp uv
 git clone https://github.com/alejandro-sg/clipsmith.git
 cd clipsmith
 uv run python -m clipsmith fetch
 scripts/build.sh
 open build/Clipsmith.app</code></pre>
-  <a class="button" href="https://github.com/alejandro-sg/clipsmith">View on GitHub</a>
-</section>
+  <p><a class="button" href="https://github.com/alejandro-sg/clipsmith">View on GitHub</a></p>
+  <p class="small"><span>Built with Llama</span><a href="https://github.com/slSeanWU/MIDI-LLM">Music model: MIDI-LLM</a><span>Not affiliated with Ableton</span></p>
+</div></section>
 </main>
-<footer><span>Built with Llama</span><a href="https://github.com/slSeanWU/MIDI-LLM">Music model: MIDI-LLM</a><span>Not affiliated with Ableton</span></footer>
+
+<noscript><style>#guitar, #floor { display: none } #top { min-height: 0 !important }</style></noscript>
 
 <script>
 // Real takes made by Clipsmith, unedited. Notes are [start, length, pitch, velocity], 48 to a beat.
 const takes = [{"beats":16.0,"notes":[[0,12,38,120],[0,24,36,115],[0,36,51,107],[24,12,38,102],[48,12,38,113],[48,36,36,111],[48,36,51,104],[72,12,38,102],[96,12,38,112],[96,24,36,109],[96,48,51,103],[120,12,38,104],[132,12,38,92],[144,12,38,115],[144,24,36,114],[144,48,51,103],[168,12,38,103],[192,12,38,118],[192,24,36,113],[192,36,51,101],[216,12,38,101],[240,12,38,113],[240,24,36,108],[240,36,51,97],[264,12,38,102],[288,12,38,113],[288,24,36,116],[288,48,51,103],[312,12,38,100],[324,12,38,93],[336,12,38,108],[336,24,36,116],[336,48,51,98],[360,12,38,99],[384,12,38,119],[384,24,36,119],[384,36,51,105],[408,12,38,106],[432,12,38,109],[432,36,36,115],[432,36,51,102],[456,12,38,106],[480,12,38,110],[480,24,36,108],[480,48,51,97],[504,12,38,102],[516,12,38,96],[528,12,38,116],[528,24,36,111],[528,48,51,99],[552,12,38,104],[576,12,38,116],[576,36,36,116],[576,36,51,102],[600,12,38,104],[624,12,38,115],[624,24,36,115],[624,48,51,102],[648,12,38,99],[660,12,38,89],[672,12,38,111],[672,24,36,112],[672,48,51,101],[696,12,38,98],[720,12,38,109],[720,24,36,110],[720,48,51,97],[744,12,38,101]]},{"beats":16.0,"notes":[[0,24,74,72],[0,84,71,77],[0,96,43,73],[0,96,67,78],[24,24,79,66],[48,24,83,75],[72,24,79,66],[96,24,73,76],[96,84,69,77],[96,96,45,77],[96,96,64,74],[120,24,76,71],[144,24,81,74],[168,24,76,68],[192,24,78,72],[192,48,74,74],[192,96,38,78],[192,96,66,79],[216,24,81,66],[240,24,74,75],[264,24,81,72],[288,24,76,75],[288,84,73,71],[288,96,42,78],[288,96,69,76],[312,24,81,73],[336,24,78,71],[360,24,81,66],[384,24,74,78],[384,84,71,78],[384,96,43,77],[384,96,67,79],[408,24,79,66],[432,24,83,78],[456,24,79,68],[480,24,76,73],[480,96,45,71],[480,96,64,74],[480,96,69,76],[504,24,81,68],[528,24,81,71],[552,24,81,69],[576,24,78,77],[576,48,74,74],[576,96,38,78],[576,96,66,79],[600,24,81,73],[624,24,74,70],[648,24,81,69],[672,24,81,74],[672,84,73,76],[672,96,42,71],[672,96,69,76],[696,24,78,69],[720,24,81,73],[744,24,78,68]]},{"beats":16.0,"notes":[[0,12,36,117],[0,12,42,94],[0,12,43,108],[12,12,42,67],[12,12,43,79],[24,12,42,80],[36,12,42,71],[48,12,38,112],[48,12,41,98],[48,12,42,91],[60,12,42,67],[72,12,42,78],[72,12,43,90],[72,24,36,103],[84,12,42,67],[96,12,42,85],[108,12,42,69],[120,12,42,81],[132,12,42,70],[144,12,36,115],[144,12,38,108],[144,12,42,84],[156,12,42,68],[168,12,41,87],[168,12,42,76],[180,12,42,64],[192,12,36,116],[192,12,42,94],[192,12,43,100],[204,12,42,72],[204,12,43,81],[216,12,42,79],[228,12,42,67],[240,12,38,111],[240,12,41,98],[240,12,42,88],[252,12,42,68],[264,12,42,81],[264,12,43,92],[264,24,36,104],[276,12,41,83],[276,12,42,70],[288,12,42,86],[300,12,41,81],[300,12,42,71],[312,12,42,81],[324,12,42,66],[336,12,36,109],[336,12,38,116],[336,12,42,92],[348,12,42,66],[360,12,41,87],[360,12,42,76],[372,12,42,72],[384,12,36,115],[384,12,42,88],[384,12,43,105],[396,12,42,65],[396,12,43,84],[408,12,42,81],[420,12,41,80],[420,12,42,64],[432,12,38,114],[432,12,41,100],[432,12,42,90],[444,12,42,66],[456,12,42,74],[456,12,43,91],[456,24,36,98],[468,12,42,65],[480,12,42,85],[492,12,42,71],[504,12,42,82],[516,12,42,70],[528,12,36,113],[528,12,38,112],[528,12,42,89],[540,12,42,71],[552,12,41,93],[552,12,42,74],[564,12,42,69],[576,12,36,113],[576,12,42,91],[576,12,43,107],[588,12,42,70],[588,12,43,84],[600,12,42,80],[612,12,41,77],[612,12,42,65],[624,12,38,114],[624,12,41,103],[624,12,42,87],[636,12,42,64],[648,12,42,79],[648,12,43,86],[648,24,36,106],[660,12,41,83],[660,12,42,71],[672,12,42,84],[684,12,41,78],[684,12,42,70],[696,12,42,79],[708,12,42,69],[720,12,36,112],[720,12,38,112],[720,12,42,92],[732,12,42,69],[744,12,41,86],[744,12,42,81],[756,12,42,72]]},{"beats":16.0,"notes":[[0,24,55,96],[0,24,60,92],[0,24,67,93],[0,24,72,96],[0,48,48,95],[0,72,36,95],[0,96,43,96],[24,24,38,82],[24,24,55,78],[24,24,60,82],[24,24,67,79],[24,24,72,79],[48,24,55,94],[48,24,60,87],[48,24,67,87],[48,24,72,89],[48,48,31,91],[48,48,48,89],[72,24,38,79],[72,24,55,77],[72,24,60,76],[72,24,67,80],[72,24,72,79],[96,24,55,90],[96,24,60,91],[96,24,67,86],[96,24,72,88],[96,48,48,92],[96,72,36,88],[96,96,43,94],[120,24,55,83],[120,24,60,81],[120,24,67,78],[120,24,72,79],[144,24,48,89],[144,24,55,88],[144,24,60,86],[144,24,67,94],[144,24,72,88],[144,48,31,93],[168,12,48,77],[168,24,38,83],[168,24,55,76],[168,24,60,82],[168,24,67,83],[168,24,72,79],[180,12,48,74],[192,24,48,94],[192,24,55,94],[192,24,60,96],[192,24,67,92],[192,24,72,95],[192,72,36,97],[192,96,43,91],[216,24,48,81],[216,24,55,78],[216,24,60,81],[216,24,67,79],[216,24,72,79],[240,24,55,89],[240,24,60,94],[240,24,67,88],[240,24,72,86],[240,48,31,87],[240,48,48,94],[264,24,38,81],[264,24,55,81],[264,24,60,77],[264,24,67,81],[264,24,72,83],[288,24,55,94],[288,24,60,92],[288,24,67,87],[288,24,72,89],[288,48,36,88],[288,48,48,90],[288,72,43,87],[300,12,50,69],[312,24,52,80],[312,24,55,82],[312,24,60,83],[312,24,67,79],[312,24,72,77],[336,12,48,88],[336,24,31,86],[336,24,55,90],[336,24,60,94],[336,24,67,94],[336,24,72,92],[348,12,50,74],[360,12,33,78],[360,24,43,83],[360,24,48,79],[360,24,55,78],[360,24,60,80],[360,24,67,79],[360,24,72,81],[372,12,35,74],[384,24,48,96],[384,24,55,98],[384,24,60,93],[384,24,67,97],[384,24,72,92],[384,48,43,94],[384,72,36,91],[408,24,48,79],[408,24,55,82],[408,24,60,83],[408,24,67,76],[408,24,72,82],[432,24,48,87],[432,24,55,89],[432,24,60,93],[432,24,67,91],[432,24,72,94],[432,48,43,92],[456,12,28,82],[456,12,45,76],[456,24,48,84],[456,24,55,78],[456,24,60,81],[456,24,67,77],[456,24,72,79],[468,12,31,70],[468,12,47,73],[480,24,55,90],[480,24,60,89],[480,24,67,89],[480,24,72,88],[480,48,43,88],[480,72,36,89],[480,72,48,90],[504,24,55,84],[504,24,60,81],[504,24,67,79],[504,24,72,78],[528,24,55,90],[528,24,60,90],[528,24,67,93],[528,24,72,88],[528,48,43,86],[552,24,36,82],[552,24,48,84],[552,24,55,81],[552,24,60,82],[552,24,67,84],[552,24,72,79],[576,24,50,96],[576,24,53,96],[576,24,55,92],[576,24,62,91],[576,24,71,98],[576,48,43,90],[576,72,31,91],[600,24,50,76],[600,24,53,82],[600,24,55,77],[600,24,62,76],[600,24,71,84],[624,24,50,87],[624,24,53,93],[624,24,55,88],[624,24,62,94],[624,24,71,93],[624,48,43,93],[648,12,35,76],[648,24,50,76],[648,24,53,78],[648,24,55,80],[648,24,62,79],[648,24,71,82],[660,12,36,73],[672,24,50,89],[672,24,53,93],[672,24,55,94],[672,24,62,90],[672,24,71,91],[672,48,43,91],[672,72,31,92],[696,24,50,79],[696,24,53,84],[696,24,55,78],[696,24,62,76],[696,24,71,77],[720,24,50,88],[720,24,53,93],[720,24,55,87],[720,24,62,89],[720,24,71,92],[720,48,43,88],[744,12,35,76],[744,24,50,78],[744,24,53,76],[744,24,55,82],[744,24,62,77],[744,24,71,77],[756,12,36,72]]},{"beats":14.0,"notes":[[0,12,36,117],[0,12,38,116],[0,12,45,107],[0,12,51,105],[0,12,56,106],[0,12,57,118],[24,12,36,98],[24,12,45,91],[24,12,51,89],[24,12,56,87],[24,12,57,104],[48,12,38,115],[48,12,39,112],[48,12,45,97],[48,12,51,98],[48,12,57,116],[72,12,36,102],[72,12,38,100],[72,12,45,89],[72,12,51,94],[72,12,56,88],[72,12,57,104],[96,12,36,116],[96,12,38,112],[96,12,45,103],[96,12,51,97],[96,12,56,99],[96,12,57,111],[120,12,45,94],[120,12,57,100],[144,12,38,113],[144,12,39,109],[144,12,45,100],[144,12,49,111],[144,12,51,104],[144,12,54,101],[144,12,57,108],[168,12,36,117],[168,12,38,112],[168,12,45,100],[168,12,56,107],[168,12,57,116],[192,12,38,102],[192,12,45,87],[192,12,51,88],[192,12,57,106],[216,12,38,112],[216,12,45,98],[216,12,51,97],[216,12,54,99],[216,12,57,116],[240,12,36,103],[240,12,38,99],[240,12,45,94],[240,12,51,88],[240,12,56,91],[240,12,57,104],[264,12,36,108],[264,12,38,108],[264,12,45,100],[264,12,57,109],[288,12,38,105],[288,12,39,101],[288,12,45,90],[288,12,51,87],[288,12,54,86],[288,12,57,101],[312,12,38,111],[312,12,39,109],[312,12,45,102],[312,12,51,98],[312,12,54,98],[312,12,57,109],[336,12,36,119],[336,12,38,113],[336,12,45,102],[336,12,54,107],[336,12,57,115],[360,12,38,102],[360,12,45,93],[360,12,51,92],[360,12,54,92],[360,12,57,105],[384,12,38,108],[384,12,39,116],[384,12,45,99],[384,12,51,104],[384,12,54,101],[384,12,57,116],[408,12,36,99],[408,12,38,102],[408,12,45,94],[408,12,51,91],[408,12,54,94],[408,12,57,105],[432,12,36,114],[432,12,38,114],[432,12,45,102],[432,12,54,97],[432,12,57,115],[456,12,38,98],[456,12,45,87],[456,12,51,91],[456,12,54,87],[456,12,57,102],[468,12,38,96],[480,12,39,116],[480,12,54,101],[480,12,57,114],[492,12,38,90],[504,12,36,119],[504,12,45,105],[504,12,54,104],[504,12,57,112],[528,12,38,103],[528,12,45,92],[528,12,51,93],[528,12,54,87],[528,12,57,102],[540,12,38,92],[552,12,39,110],[552,12,45,98],[552,12,51,103],[552,12,54,100],[552,12,57,111],[576,12,36,99],[576,12,38,106],[576,12,45,87],[576,12,51,92],[576,12,54,91],[576,12,57,100],[600,12,36,109],[600,12,38,115],[600,12,45,104],[600,12,51,104],[600,12,54,96],[600,12,57,112],[624,12,38,106],[624,12,45,88],[624,12,51,92],[624,12,54,92],[624,12,57,101],[648,12,38,114],[648,12,39,110],[648,12,45,99],[648,12,54,98],[648,12,57,111]]},{"beats":14.0,"notes":[[0,12,48,96],[0,12,60,92],[0,12,64,94],[0,12,67,98],[12,12,48,72],[24,12,48,78],[36,12,48,72],[48,12,48,87],[48,12,52,94],[48,12,55,87],[48,12,60,88],[48,96,72,92],[60,12,48,70],[72,12,48,79],[84,12,48,73],[96,12,48,88],[96,12,52,92],[96,12,55,88],[96,12,60,86],[108,12,48,66],[120,12,48,78],[120,12,50,79],[132,12,48,69],[144,12,48,93],[144,12,52,93],[144,12,55,89],[144,12,60,93],[144,12,67,88],[156,12,48,73],[168,12,48,91],[168,12,60,90],[168,12,64,93],[168,12,67,93],[168,240,62,95],[180,12,48,68],[192,12,48,81],[204,12,48,67],[216,12,48,91],[216,12,52,93],[216,12,55,90],[216,12,60,88],[228,12,48,70],[240,12,48,77],[252,12,48,70],[264,12,48,90],[276,12,48,74],[276,12,52,69],[276,12,60,72],[276,12,64,74],[276,12,67,66],[288,12,48,76],[300,12,48,66],[312,12,48,90],[312,12,52,92],[312,12,55,87],[312,12,60,91],[324,12,48,72],[336,12,48,98],[336,12,60,93],[336,12,64,97],[336,12,67,91],[348,12,48,67],[360,12,48,76],[372,12,48,66],[384,12,48,90],[384,12,52,91],[384,12,55,88],[384,12,60,92],[396,12,48,73],[408,12,48,80],[420,12,48,72],[432,12,48,87],[432,12,52,89],[432,12,55,87],[432,12,60,87],[444,12,48,66],[456,12,48,78],[456,12,50,79],[468,12,48,67],[480,12,48,89],[480,12,52,91],[480,12,55,90],[480,12,60,87],[492,12,48,70],[504,12,48,93],[504,12,60,96],[504,12,64,95],[504,12,67,96],[504,168,72,95],[504,168,88,90],[504,168,91,90],[516,12,48,66],[528,12,48,82],[540,12,48,67],[552,12,48,90],[552,12,52,90],[552,12,55,86],[552,12,60,90],[564,12,48,69],[576,12,48,83],[588,12,48,68],[600,12,48,89],[612,12,48,74],[612,12,52,71],[612,12,60,68],[612,12,64,66],[612,12,67,69],[624,12,48,84],[636,12,48,73],[648,12,48,90],[648,12,52,88],[648,12,55,93],[648,12,60,86],[660,12,48,67]]}]
+// Rug colours: field, field in odd rows, three yarns, border, and the colour a note turns when it sounds
 const songs = [
-  { name: "Dream pop", bpm: 95, bar: 4, sleeve: "--blue", drums: takes[0], keys: takes[1], sound: "pad", scale: [62, 64, 66, 69, 71, 74, 76, 78] },
-  { name: "Indie rock", bpm: 125, bar: 4, sleeve: "--coral", drums: takes[2], keys: takes[3], sound: "piano", scale: [60, 62, 64, 67, 69, 72, 74, 76] },
-  { name: "Prog rock", bpm: 120, bar: 3.5, sleeve: "--yellow", drums: takes[4], keys: takes[5], sound: "synth", scale: [64, 67, 69, 71, 74, 76, 79, 81] },
+  { name: "Dream pop", bpm: 95, drums: takes[0], keys: takes[1], sound: "pad", scale: [62, 64, 66, 69, 71, 74],
+    rugs: [["#2B3A67", "#34467A", "#E9DFC8", "#C97F86", "#8FB3C9", "#7C2F3B", "#fff"], ["#8E3B46", "#7E323D", "#E9DFC8", "#E0A458", "#2B3A67", "#2B3A67", "#fff"]] },
+  { name: "Indie rock", bpm: 125, drums: takes[2], keys: takes[3], sound: "piano", scale: [60, 62, 64, 67, 69, 72],
+    rugs: [["#A63D24", "#93351F", "#EFE3C8", "#1D2F38", "#E2A13B", "#1D2F38", "#fff"], ["#D9C9A3", "#CDBB91", "#A63D24", "#1D2F38", "#3E7C74", "#A63D24", "#000"]] },
+  { name: "Prog rock", bpm: 120, drums: takes[4], keys: takes[5], sound: "synth", scale: [64, 67, 69, 71, 74, 76],
+    rugs: [["#D39A2D", "#C58D24", "#2A1D1A", "#F3E8D0", "#8B2A22", "#2A1D1A", "#fff"], ["#2A2420", "#362E29", "#D9552F", "#F0E4CB", "#D39A2D", "#D39A2D", "#fff"]] },
 ]
-const $ = id => document.getElementById(id), css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim()
-const color = { drums: css("--coral"), pad: css("--blue"), piano: css("--cream"), synth: css("--yellow") }
-const letters = "ASDFGHJK", grid = 12
-let song = songs[0], mine = [], held = new Map(), playing = false, audio, out, noise, startAt = 0, sent = 0, timer, flash = new Map()
+const $ = id => document.getElementById(id), root = document.documentElement
+const letters = "ASDFGH", grid = 12, calm = matchMedia("(prefers-reduced-motion: reduce)")
+let song = songs[0], mine = [], playing = false, audio, out, noise, startAt = 0, sent = 0, timer
 
 // Sound: simple synths, so nothing has to download
 function wake() {
@@ -255,79 +314,352 @@ async function play() {
   playing = true; startAt = audio.currentTime + .06; sent = 0
   for (const n of mine) n.from = 0
   out.gain.cancelScheduledValues(0); out.gain.value = .75
-  schedule(); timer = setInterval(schedule, 25); show(); requestAnimationFrame(frame)
+  clearInterval(timer); schedule(); timer = setInterval(schedule, 25); show(); wakeFrame()
 }
 function stop() {
   playing = false; clearInterval(timer)
   out?.gain.setTargetAtTime(0, audio.currentTime, .03)
-  show(); draw()
+  show(); wakeFrame()
 }
-async function press(i) {
+async function pluck(i, x = .5) {
+  bends[i] = { x, at: performance.now(), way: bends[i]?.way == 1 ? -1 : 1 }; wakeFrame()
   await wake()
   if (!playing) { out.gain.cancelScheduledValues(0); out.gain.value = .75 }
   tone("mine", song.scale[i], .8, audio.currentTime, .4)
-  flash.set(i, performance.now())
-  if (playing) {
-    const t = Math.max(0, Math.round(now() / grid) * grid), size = loop(), n = [t % size, 10, song.scale[i], 100]
-    if (!mine.some(m => m[0] == n[0] && m[2] == n[2])) {
-      n.from = t + size / 2 // heard already, so it starts on the next turn
-      mine.push(n)
-      if (mine.length > 200) mine.shift()
-    }
-  }
-  show(); draw()
+  if (!playing) return
+  const t = Math.max(0, Math.round(now() / grid) * grid), size = loop(), n = [t % size, 10, song.scale[i], 100]
+  n.string = i
+  if (mine.some(m => m[0] == n[0] && m.string == i)) return
+  n.from = t + size / 2 // heard already, so it starts on the next turn
+  mine.push(n)
+  if (mine.length > 200) mine.shift()
+  weaveMine(); show()
 }
 
-// Drawing: one turn is the loop. Drums inside, then the pad, then an empty band for you.
-const canvas = $("disc"), g = canvas.getContext("2d")
-function rings(notes, from, to) {
-  const all = [...new Set(notes.map(n => n[2]))].sort((a, b) => a - b), step = Math.min(.042, (to - from) / all.length)
-  return new Map(all.map((p, i) => [p, [from + (i + .5) * step + ((to - from) - step * all.length) / 2, step * .74]]))
+// Weaving. A knot is one cell. A 16th note is 4 knots wide. Rows are pitches, mirrored around the middle like a kilim.
+const K = 2.5, EDGE = 9, HALF = 56, px = 6
+const make = (w, h) => Object.assign(document.createElement("canvas"), { width: w, height: h })
+const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16))
+const stitch = make(px * 2, px * 2)
+{ const s = stitch.getContext("2d")
+  for (const [x, y] of [[0, 0], [px, 0], [0, px], [px, px]]) {
+    s.strokeStyle = "#0000003a"; s.lineWidth = 1.1; s.beginPath(); s.moveTo(x, y + 1.5); s.lineTo(x + px / 2, y + px - .6); s.lineTo(x + px, y + 1.5); s.stroke()
+    s.fillStyle = "#ffffff14"; s.fillRect(x + 1, y + .5, 1.4, 2.4); s.fillRect(x + 3.6, y + .5, 1.4, 2.4)
+  } }
+function weave(notes, cols, half, colors, isDrums) {
+  const W = cols * 4 + EDGE * 2, H = half * 2 + EDGE * 2, cell = new Uint8Array(W * H), boxes = []
+  const pitches = [...new Set(notes.map(n => n[2]))].sort((a, b) => a - b)
+  const weight = p => !isDrums ? 1 : p < 37 ? 3 : p < 41 ? 2.2 : 1.35, total = pitches.reduce((a, p) => a + weight(p), 0) || 1
+  const rows = new Map(); let y = 0
+  for (const p of pitches) { const h = Math.max(2, Math.floor(half * weight(p) / total)); rows.set(p, [y, h]); y += h }
+  const spare = half - y, put = (x, up, c) => { for (const r of [H / 2 - 1 - up, H / 2 + up]) cell[r * W + EDGE + x] = c }
+  let odd = 0
+  for (const [, [from, h]] of rows) { if (odd++ % 2) for (let j = 0; j < h; j++) for (let x = 0; x < cols * 4; x++) put(x, from + spare + j, 1) }
+  if (pitches.length) for (let x = 0; x < cols * 4; x++) for (let j = 0; j < spare; j++) put(x, j, (x + j) % 8 < 4 ? 4 : 2)
+  pitches.forEach((p, i) => {
+    const row = notes.filter(n => n[2] == p).sort((a, b) => a[0] - b[0]), [from, h] = rows.get(p)
+    row.forEach((n, k) => {
+      const x = n[0] / 3, next = (row[k + 1]?.[0] ?? cols * 12) / 3
+      const w = isDrums ? Math.min(16, Math.max(4, next - x)) : Math.max(3, Math.min(next - x, n[1] / 3) - 1)
+      boxes.push([n, EDGE + x, w, from + spare, h])
+      for (let a = 0; a < w; a++) for (let b = 0; b < h; b++) {
+        const u = Math.abs((a + .5) / w * 2 - 1), v = Math.abs((b + .5) / h * 2 - 1); let c = 0
+        if (!isDrums) c = b == h - 1 && h > 3 || (a == 0 || a == w - 1) && h > 2 && b != h >> 1 ? 0 : h > 4 && b == (h - 1 >> 1) && a > 1 && a < w - 2 ? 2 + (i + 1) % 3 : 2 + i % 3
+        else if (p < 37) c = u + v < .34 ? 4 : u + v < .62 ? 3 : u + v < 1 ? 2 : 0
+        else if (p < 41) c = u < v * .95 ? (u < v * .45 ? 2 : 3) : 0
+        else if (p < 47) c = u < (b + 1) / h ? 4 : 0
+        else c = u + v < .95 ? 2 + i % 3 : 0
+        if (c) put(x + a, from + spare + b, c)
+      }
+    })
+  })
+  for (let yy = 0; yy < H; yy++) for (let x = 0; x < W; x++) {
+    const e = Math.min(x, yy, W - 1 - x, H - 1 - yy); if (e >= EDGE) continue
+    const along = yy == e || yy == H - 1 - e ? x : yy
+    cell[yy * W + x] = e == 1 || e == EDGE - 1 ? 2 : e > 2 && e < EDGE - 2 && Math.abs(along % 10 - 5) + Math.abs(e - 4.5) < 3.4 ? 3 : 5
+  }
+  const small = make(W, H), s = small.getContext("2d"), image = s.createImageData(W, H), yarn = colors.map(rgb)
+  const fade = Array.from({ length: W }, (_, x) => 1 + .045 * Math.sin(x * .9) * Math.sin(x * .13)) // hand-dyed yarn is never one even colour
+  for (let i = 0; i < cell.length; i++) {
+    const f = fade[i % W] + (Math.random() - .5) * .07
+    for (let c = 0; c < 3; c++) image.data[i * 4 + c] = yarn[cell[i]][c] * f
+    image.data[i * 4 + 3] = 255
+  }
+  s.putImageData(image, 0, 0)
+  const big = make(W * px, H * px), g = big.getContext("2d")
+  g.imageSmoothingEnabled = false; g.drawImage(small, 0, 0, W * px, H * px)
+  g.fillStyle = g.createPattern(stitch, "repeat"); g.fillRect(0, 0, W * px, H * px)
+  return { cell, W, H, big, boxes, colors, w: W * K, h: H * K }
 }
-function draw() {
-  const px = Math.round(canvas.clientWidth * Math.min(devicePixelRatio, 2))
-  if (canvas.width != px) canvas.width = canvas.height = px
-  const R = px / 2, size = loop(), at = playing ? Math.max(0, now()) % size : -1, turn = t => t / size * Math.PI * 2 - Math.PI / 2
-  g.setTransform(1, 0, 0, 1, R, R); g.clearRect(-R, -R, px, px)
-  g.fillStyle = "#1A171F"; g.beginPath(); g.arc(0, 0, R, 0, 7); g.fill()
-  const bars = Math.round(song.drums.beats / song.bar)
-  g.lineWidth = Math.max(1, R * .003); g.strokeStyle = "#ffffff38"
-  for (let b = 0; b < bars; b++) { const a = turn(b * size / bars); line(a, .22, .975) }
-  const arcs = (notes, map, fill, base) => {
-    for (const n of notes) {
-      const [r, w] = map.get(n[2]), hit = at >= n[0] && at < n[0] + Math.max(n[1], 10)
-      g.strokeStyle = hit ? "#fff" : fill; g.globalAlpha = hit ? 1 : base * (.6 + .4 * n[3] / 127); g.lineWidth = w * R
-      g.beginPath(); g.arc(0, 0, r * R, turn(n[0]) + .006, turn(Math.min(size, n[0] + Math.max(n[1] * .94, 7)))); g.stroke()
+const plain = ["#E6DBC3", "#DCCFB3", "#C2401B", "#8C7B5C", "#DCCFB3", "#CDBE9D", "#000"]
+let rugs
+const weaveMine = () => { rugs[2] = weaveRunner() }
+function weaveRunner() {
+  const rug = rugs?.[2]?.song == song ? rugs[2] : Object.assign(weave([], song.drums.beats * 4, 18, plain), { song })
+  rug.blank ??= (() => { const b = make(rug.big.width, rug.big.height); b.getContext("2d").drawImage(rug.big, 0, 0); return b })()
+  const g = rug.big.getContext("2d"); g.drawImage(rug.blank, 0, 0)
+  for (let i = 0; i < 6; i++) { g.fillStyle = "#8c7b5c55"; g.fillRect(EDGE * px, (EDGE + i * 6 + 3) * px - 3, (rug.W - EDGE * 2) * px, 5) }
+  rug.boxes = mine.map(n => [n, EDGE + n[0] / 3, 6, n.string * 6, 6])
+  g.fillStyle = "#C2401B"
+  for (const [, x, w, y, h] of rug.boxes) for (let a = 0; a < w; a++) for (let b = 0; b < h; b++)
+    if (Math.abs(a - 2.5) + Math.abs(b - 2.5) < 3.6) g.fillRect((x + a) * px + .5, (EDGE + y + b) * px + .5, px - 1, px - 1)
+  return rug
+}
+function weaveSong() {
+  const cols = song.drums.beats * 4
+  const made = song.made ??= [weave(song.drums.notes, cols, HALF, song.rugs[0], true), weave(song.keys.notes, cols, HALF, song.rugs[1], false)]
+  rugs = [made[0], made[1], rugs?.[2]]; weaveMine()
+}
+
+// The room, in its own units. The camera walks between five places as the page scrolls.
+const canvas = $("floor"), g = canvas.getContext("2d"), sections = [...document.querySelectorAll("section")], pins = sections.map(s => s.firstElementChild)
+const labels = [...document.querySelectorAll(".label")], links = [...document.querySelectorAll("nav a[href^='#']")]
+let vw, vh, narrow, walk, places, stops, tops, dwell, lastT = 0
+const look = (wx, wy, sx, sy, k) => ({ x: wx + (vw / 2 - sx) / k, y: wy + (vh / 2 - sy) / k, k })
+function measure() {
+  vw = root.clientWidth; vh = innerHeight; narrow = matchMedia("(max-width: 760px), (max-width: 1000px) and (orientation: portrait)").matches
+  const y = scrollY
+  root.classList.add("walk")
+  walk = vh >= 560 && pins.every(p => p.scrollHeight <= p.clientHeight + 1)
+  root.classList.toggle("walk", walk)
+  const scale = Math.min(devicePixelRatio, 2), ch = canvas.clientHeight
+  canvas.width = vw * scale; canvas.height = ch * scale; g.setTransform(scale, 0, 0, scale, 0, 0)
+  tops = sections.map(s => s.offsetTop); dwell = sections[0].offsetHeight - vh
+  const dock = $("guitar").offsetHeight, guard = $("guard").offsetHeight
+  const box = i => { // where this place's words are when the camera rests here
+    const k = [...pins[i].children].filter(e => e.tagName != "IMG" && e.offsetHeight), left = e => e.offsetLeft + e.offsetWidth
+    return { top: Math.min(...k.map(e => e.offsetTop)), bottom: Math.max(...k.map(e => e.offsetTop + e.offsetHeight)), right: Math.max(...k.map(left)) }
+  }
+  const words = pins.map((_, i) => box(i)), z = vw / (narrow ? 700 : 1440)
+  if (narrow) {
+    places = [[335, 180, -3], [415, 398, 2.5], [345, 545, -1.5]]
+    const from = walk ? words[0].bottom + 18 : 60, room = vh - dock - from - (walk ? 40 : 330), k = Math.max(z * .7, Math.min(z, room / 640)), under = i => words[i].bottom + 26
+    stops = [look(370, 0, vw / 2, from, k), look(335, 0, vw / 2, under(1), z * 1.25), look(345, 610, vw / 2, words[2].top - 44, z * 1.35), look(370, 0, vw / 2, under(3), z), look(1500, 1150, vw / 2, words[4].top / 2 + 20, Math.min(z * .85, (words[4].top - 72) / 400))]
+  } else {
+    const mid = vh - dock, k = Math.max(Math.min(z, mid / 655), z * .92), home = look(720, 330, vw / 2, mid / 2, k)
+    const floor = (words[0].top - 18 - vh / 2) / k + home.y // the drum rug ends above the headline
+    places = [[352, Math.min(178, floor - 184), -3], [1040, 282, 2.2], [1030, 562, -1.2]]
+    stops = [home, look(12, places[0][1], words[1].right + 46, vh * .45, z * 1.28), look(1030, 562, vw * .47, Math.min(vh * .27, words[2].top - 150 * z), z * 1.75), look(720, 330, vw / 2, mid / 2 + 30 * z, z), look(2175, 1050, Math.max(words[4].right + 60, vw * .64), vh * .54, z * 1.25)]
+  }
+  for (const [c, h, w] of [[$("wood"), $("neck").offsetHeight, vw]]) { c.width = w * scale; c.height = h * scale; c.getContext("2d").setTransform(scale, 0, 0, scale, 0, 0) }
+  if (scrollY != y) scrollTo(0, y)
+  wakeFrame()
+}
+const ease = t => t * t * (3 - 2 * t), clamp = t => Math.max(0, Math.min(1, t))
+function where() { // 0 to 4, resting at each whole number
+  if (!walk) return 0
+  let i = 0
+  while (i < 4 && scrollY >= tops[i + 1]) i++
+  const t = i == 4 ? 4 : i + clamp((scrollY - tops[i] - dwell) / vh)
+  return calm.matches ? Math.round(t) : t
+}
+function camera(t) {
+  const i = Math.min(3, Math.floor(t)), a = stops[i], b = stops[i + 1], e = ease(t - i)
+  return { x: a.x + (b.x - a.x) * e, y: a.y + (b.y - a.y) * e, k: a.k * (b.k / a.k) ** e }
+}
+
+// Rolling the rugs out and up
+let open = calm.matches ? 1 : 0, opening = { from: open, to: 1, at: performance.now() + 150, ms: 1100 }
+function unroll(to, ms) { opening = { from: open, to, at: performance.now(), ms: calm.matches ? 1 : ms }; wakeFrame(); return new Promise(r => setTimeout(r, calm.matches ? 0 : ms)) }
+
+function rug(i, amount, at) {
+  const r = rugs[i], [x, y, turn] = places[i], roll = 9 + 26 * (1 - amount)
+  g.save(); g.translate(x, y); g.rotate(turn * Math.PI / 180); g.translate(-r.w / 2, -r.h / 2)
+  const seen = r.w * amount
+  g.fillStyle = "#0000003d"; g.fillRect(-2, 5, seen + (amount < 1 ? roll * 2 : 4), r.h + 2)
+  g.strokeStyle = r.colors[2] == plain[2] ? plain[0] : r.colors[2]; g.lineWidth = 1.6; g.beginPath()
+  for (let f = 3; f < r.h; f += 6) { g.moveTo(0, f); g.lineTo(-11, f + (f * 7 % 5) - 2); if (amount == 1) { g.moveTo(r.w, f); g.lineTo(r.w + 11, f + (f * 5 % 5) - 2) } }
+  g.stroke()
+  if (seen > 1) g.drawImage(r.big, 0, 0, r.big.width * amount, r.big.height, 0, 0, seen, r.h)
+  if (at >= 0 && amount == 1) {
+    g.fillStyle = r.colors[6]
+    g.globalAlpha = .8; g.fillRect((EDGE + at / 3) * K - 1, EDGE * K, 2.5, r.h - EDGE * 2 * K)
+    for (const [n, bx, w, up, h] of r.boxes) {
+      const since = at - n[0], long = Math.max(n[1], 12); if (since < 0 || since > long) continue
+      g.globalAlpha = i == 1 ? .85 : .95 - since / long * .6
+      const mid = r.h / 2, sides = i == 2 ? [EDGE + up] : [r.H / 2 - up - h, r.H / 2 + up]
+      for (const top of sides) i == 1 ? g.fillRect(bx * K, top * K, w * K, (h - .5) * K) : diamond((bx + w / 2) * K, (top + h / 2) * K, w / 2 * K, h / 2 * K)
     }
     g.globalAlpha = 1
   }
-  arcs(song.drums.notes, rings(song.drums.notes, .22, .43), color.drums, 1)
-  arcs(song.keys.notes, rings(song.keys.notes, .45, .72), color[song.sound], 1)
-  const lane = new Map(song.scale.map((p, i) => [p, [.765 + i * .026, .019]]))
-  g.lineWidth = Math.max(1, R * .003)
-  for (const [p, [r]] of lane) { g.strokeStyle = performance.now() - (flash.get(song.scale.indexOf(p)) ?? -999) < 160 ? "#fff" : "#ffffff30"; g.beginPath(); g.arc(0, 0, r * R, 0, 7); g.stroke() }
-  arcs(mine, lane, "#fff", 1)
-  if (at >= 0) { g.strokeStyle = "#fff"; g.lineWidth = Math.max(1.5, R * .006); line(turn(at), .2, .985) }
-  function line(a, from, to) { g.beginPath(); g.moveTo(Math.cos(a) * from * R, Math.sin(a) * from * R); g.lineTo(Math.cos(a) * to * R, Math.sin(a) * to * R); g.stroke() }
+  if (amount < 1) log(seen, 0, roll, r.h, r.colors)
+  g.restore()
 }
-function frame() { if (playing) { draw(); requestAnimationFrame(frame) } }
+function diamond(x, y, a, b) { g.beginPath(); g.moveTo(x - a, y); g.lineTo(x, y - b); g.lineTo(x + a, y); g.lineTo(x, y + b); g.fill() }
+function log(x, y, r, h, c) {
+  g.fillStyle = c[5]; g.fillRect(x, y, r * 2, h)
+  g.fillStyle = "#ffffff1f"; g.fillRect(x + r * .5, y, r * .5, h)
+  g.fillStyle = "#00000038"; g.fillRect(x + r * 1.45, y, r * .55, h)
+  g.fillStyle = c[2]; g.fillRect(x, y + 6, r * 2, 4); g.fillRect(x, y + h - 10, r * 2, 4)
+}
+
+// The band: tape outlines while the clips stand in, solid once the real parts are recorded
+const kit = [ // shape, x, y, radius or size, pitches, colour
+  ["box", 0, 62, 116, 104, [35, 36], "#8E1F24"], ["disc", -44, -14, 38, 0, [48, 50, 47], "#8E1F24"], ["disc", 44, -14, 40, 0, [45], "#8E1F24"],
+  ["disc", 122, -44, 54, 0, [41, 43], "#8E1F24"], ["disc", -112, -58, 45, 0, [37, 38, 39, 40], "#B9BDB8"],
+  ["disc", -190, -10, 43, 0, [42, 44, 46], "brass"], ["disc", -150, 84, 58, 0, [49, 57, 54], "brass"], ["disc", 172, 66, 66, 0, [51, 53, 59, 52, 55, 56], "brass"]]
+const tape = "#F4EDDC"
+function outline(path, hit, real) {
+  if (real < 1) {
+    g.globalAlpha = 1 - real; path(); g.lineWidth = 10; g.strokeStyle = "#0f1f1b99"; g.stroke()
+    if (hit > 0) { g.globalAlpha = hit * .8 * (1 - real); g.fillStyle = tape; g.fill(); g.globalAlpha = 1 - real }
+    g.lineWidth = 6; g.strokeStyle = tape; g.stroke()
+  }
+}
+function band(at, real) {
+  const [x, y, turn] = places[0], level = list => {
+    if (at < 0) return 0
+    let best = 0
+    for (const n of song.drums.notes) if (list.includes(n[2])) { const d = at - n[0]; if (d >= 0 && d < 16) best = Math.max(best, 1 - d / 16) }
+    return best
+  }
+  g.save(); g.translate(x, y); g.rotate(turn * Math.PI / 180)
+  for (const [shape, px0, py0, a, b, list, color] of kit) {
+    const hit = level(list), path = () => { g.beginPath(); shape == "box" ? g.rect(px0 - a / 2, py0 - b / 2, a, b) : g.arc(px0, py0, a, 0, 7) }
+    outline(path, hit, real)
+    if (!real) continue
+    g.save(); g.globalAlpha = Math.min(1, real * 1.5); g.translate(px0, py0); const s = 1.25 - .25 * real + hit * .035; g.scale(s, s)
+    const ring = (r, c) => { g.fillStyle = c; g.beginPath(); g.arc(0, 0, r, 0, 7); g.fill() }
+    g.save(); g.translate(5, 8); g.fillStyle = "#00000045"; if (shape == "box") g.fillRect(-a / 2, -b / 2, a, b); else ring(a); g.restore()
+    if (shape == "box") {
+      g.fillStyle = color; g.fillRect(-a / 2, -b / 2, a, b); g.fillStyle = hit > .2 ? "#fff" : "#EFE7D5"; g.fillRect(-a / 2 - 5, -b / 2, a + 10, 9); g.fillRect(-a / 2 - 5, b / 2 - 9, a + 10, 9)
+      g.fillStyle = "#C9CCC6"; for (const l of [-40, 0, 40]) g.fillRect(l - 2, -b / 2 + 9, 4, b - 18)
+    } else if (color == "brass") {
+      ring(a, hit > .2 ? "#F6D883" : "#C99A35"); g.strokeStyle = "#8f6a1c66"; g.lineWidth = 1.2
+      for (let r = a - 7; r > 16; r -= 8) { g.beginPath(); g.arc(0, 0, r, 0, 7); g.stroke() }
+      ring(13, "#DDB455"); ring(4, "#2A2420")
+    } else { ring(a, color); ring(a - 4, "#C9CCC6"); ring(a - 8, hit > .2 ? "#fff" : "#EFE7D5"); g.strokeStyle = "#0000001f"; g.lineWidth = 2; g.beginPath(); g.arc(0, 0, a * .55, 0, 7); g.stroke() }
+    g.restore()
+  }
+  g.restore()
+
+  // Keyboard, six octaves from C1
+  const [kx, ky, kt] = places[1], w = 11.4, long = 43 * w, tall = 74, black = [1, 3, 6, 8, 10], down = new Set()
+  if (at >= 0) for (const n of song.keys.notes) if (at >= n[0] && at < n[0] + n[1]) down.add(n[2])
+  g.save(); g.translate(kx, ky); g.rotate(kt * Math.PI / 180); g.translate(-long / 2, -tall / 2 + 8)
+  outline(() => { g.beginPath(); g.rect(-16, -34, long + 32, tall + 46) }, 0, real)
+  if (real) { g.globalAlpha = real; g.fillStyle = "#00000045"; g.fillRect(-11, -26, long + 32, tall + 46); g.fillStyle = "#26272B"; g.fillRect(-16, -34, long + 32, tall + 46)
+    g.fillStyle = "#B7332B"; g.fillRect(-16, -12, long + 32, 4); g.fillStyle = "#8d9190"; for (let i = 0; i < 9; i++) { g.beginPath(); g.arc(14 + i * 24, -23, 5, 0, 7); g.fill() } }
+  g.globalAlpha = 1
+  const each = fn => { let i = 0; for (let p = 24; p <= 96; p++) { const b = black.includes(p % 12); fn(p, b ? i * w - 3.6 : i * w, b); if (!b) i++ } }
+  each((p, x, b) => { if (b) return; g.fillStyle = down.has(p) ? "#F28C69" : real > .5 ? "#F2ECDD" : "#F4EDDC"; g.globalAlpha = Math.max(real, down.has(p) ? 1 : .82); g.fillRect(x + .6, 0, w - 1.2, tall) })
+  each((p, x, b) => { if (!b) return; g.globalAlpha = Math.max(.9, real); g.fillStyle = down.has(p) ? "#C2401B" : "#211A1B"; g.fillRect(x, 0, 7.2, tall * .6) })
+  g.restore(); g.globalAlpha = 1
+}
+
+const boards = ["#1F4A41", "#1C443C", "#214E45", "#1E473F", "#235046"]
+function planks(c) { // painted floorboards
+  const left = c.x - vw / 2 / c.k, top = c.y - vh / 2 / c.k, right = left + vw / c.k, bottom = top + vh / c.k, tall = 62
+  for (let r = Math.floor(top / tall); r * tall < bottom; r++) {
+    const slip = ((r * 397) % 900 + 900) % 900
+    for (let b = Math.floor((left - slip) / 900); b * 900 + slip < right; b++) {
+      const x = b * 900 + slip, y = r * tall
+      g.fillStyle = boards[((r * 3 + b * 7) % 5 + 5) % 5]; g.fillRect(x, y, 901, tall + 1)
+      g.fillStyle = "#12302a"; g.fillRect(x, y, 900, 1.6); g.fillRect(x, y, 1.6, tall)
+      for (const nx of [12, 888]) for (const ny of [14, 48]) g.fillRect(x + nx, y + ny, 3, 3)
+    }
+  }
+}
+function draw(time) {
+  const t = where(), c = walk ? camera(t) : stops[0]
+  g.save(); g.clearRect(0, 0, vw, vh)
+  g.translate(vw / 2, vh / 2); g.scale(c.k, c.k); g.translate(-c.x, -c.y)
+  planks(c)
+  const later = walk ? ease(clamp((t - 2.45) / .5)) : 0
+  let at = playing ? Math.max(0, now()) % loop() : -1
+  if (calm.matches && at >= 0) at = Math.floor(at / grid) * grid
+  if (t < 3.98) {
+    for (const i of [0, 1]) rug(i, Math.min(open, 1 - later), at)
+    rug(2, 1, at); band(at, later)
+  }
+  if (t > 3.02) spare()
+  g.restore()
+  if (!walk) { lower(vh < 480 || scrollY > vh * .4); return }
+  const on = Math.round(t)
+  pins.forEach((p, i) => {
+    const far = Math.abs(t - i), end = tops[i] + sections[i].offsetHeight - vh
+    p.style.opacity = clamp(1.25 - far * 3.2); p.classList.toggle("off", far > .3)
+    if (far >= 1) { p.style.transform = ""; return }
+    const rest = scrollY < tops[i] ? tops[i] - scrollY : scrollY > end ? end - scrollY : 0, s = stops[i], k = c.k / s.k
+    const x = (s.x - vw / 2 / s.k - c.x) * c.k + vw / 2, y = (s.y - vh / 2 / s.k - c.y) * c.k + vh / 2
+    p.style.transform = far ? `translate(${x}px, ${y - rest}px) scale(${k})` : rest ? `translateY(${-rest}px)` : ""
+  })
+  const by = narrow ? "" : " by Clipsmith", names = later > .5 ? ["Real drums", "Real keys", "Your part"] : ["Drums" + by, song.sound[0].toUpperCase() + song.sound.slice(1) + by, "Your part"]
+  labels.forEach((l, i) => {
+    const r = rugs[i], [x, y, turn] = places[i], a = turn * Math.PI / 180, dx = narrow && i == 1 ? r.w / 2 - 105 / c.k : i || narrow || later > .5 ? -r.w / 2 + 14 : r.w / 2 - 190 / c.k, dy = narrow && i < 2 ? 8 - r.h / 2 : r.h / 2
+    const sx = (x + dx * Math.cos(a) - dy * Math.sin(a) - c.x) * c.k + vw / 2, sy = (y + dx * Math.sin(a) + dy * Math.cos(a) - c.y) * c.k + vh / 2
+    if (l.textContent != names[i]) l.textContent = names[i]
+    l.style.transform = `translate(${narrow && i == 1 ? Math.min(sx, vw - l.offsetWidth - 10) : Math.max(sx, narrow ? 12 : 24)}px, ${sy}px) translateY(-50%) rotate(${turn}deg)`
+    l.style.visibility = t > 3.5 ? "hidden" : ""
+  })
+  links.forEach(l => l.hash == "#" + sections[on].id ? l.setAttribute("aria-current", "true") : l.removeAttribute("aria-current"))
+  lower(on > 0)
+}
+function spare() { // more rugs, rolled up by the wall
+  const all = songs.flatMap(s => s.rugs)
+  g.save(); g.translate(narrow ? 1500 : 2350, narrow ? 1150 : 1050); g.rotate((narrow ? 88 : 4) * Math.PI / 180)
+  all.forEach((c, i) => { const x = (i - 3) * 58; g.fillStyle = "#0000003d"; g.fillRect(x + 6, -205 + i % 2 * 26, 52, 420); log(x, -212 + i % 2 * 26, 26, 420, c) })
+  g.restore()
+}
+let low = false
+function lower(v) { if (v == low) return; low = v; root.classList.toggle("lowered", v); show() }
+
+// The guitar: six strings, each bends where you pluck it
+const wood = $("wood"), w2 = wood.getContext("2d"), bends = []
+function strings(time) {
+  const h = $("neck").offsetHeight, row = h / 6, end = narrow ? vw * .7 : vw * .64, live = []
+  w2.clearRect(0, 0, vw, h)
+  w2.fillStyle = "#B7332B"; w2.beginPath(); w2.moveTo(vw, 0); w2.lineTo(end - 40, 0); w2.quadraticCurveTo(end - 96, h * .5, end - 60, h); w2.lineTo(vw, h); w2.fill()
+  w2.fillStyle = "#3A261E"; w2.fillRect(0, 5, end, h - 5); w2.fillStyle = "#E8DDC6"; w2.fillRect(0, 3, end, 3)
+  const scaleLength = end * 1.32, start = -end * .02
+  for (let f = 1; f < 23; f++) {
+    const x = start + scaleLength * (1 - 2 ** (-f / 12)), before = start + scaleLength * (1 - 2 ** (-(f - 1) / 12))
+    if (x > end) break
+    w2.fillStyle = "#B9BDB8"; w2.fillRect(x, 6, 3, h)
+    if ([3, 5, 7, 9, 12, 15, 17, 19].includes(f)) { w2.fillStyle = "#E8DDC6"; for (const y of f == 12 ? [.33, .67] : [.5]) { w2.beginPath(); w2.arc((x + before) / 2, h * y, narrow ? 4 : 6, 0, 7); w2.fill() } }
+  }
+  for (const f of narrow ? [.86] : [.74, .88]) { w2.fillStyle = "#211A1B"; w2.fillRect(vw * f - 22, 6, 44, h - 12); w2.fillStyle = "#C9CCC6"; for (let i = 0; i < 6; i++) { w2.beginPath(); w2.arc(vw * f, row * (i + .5), 4, 0, 7); w2.fill() } }
+  for (let i = 0; i < 6; i++) {
+    const y = row * (i + .5), b = bends[i], age = b ? time - b.at : 1e9, on = age < 650
+    if (on) live.push(i)
+    const size = on && !calm.matches ? Math.exp(-age / 190) * Math.cos(age / 17) * b.way * row * .85 : 0
+    for (const [dy, color] of [[2.5, "#0000005c"], [0, on ? "#FF9A73" : "#E4E2DA"]]) {
+      w2.strokeStyle = color; w2.lineWidth = 3.4 - i * .4; w2.beginPath(); w2.moveTo(0, y + dy)
+      if (size) for (let x = 0; x <= vw; x += 12) { const d = (x - b.x * vw) / (vw * .11 + 30); w2.lineTo(x, y + dy + size * Math.exp(-d * d)) }
+      w2.lineTo(vw, y + dy); w2.stroke()
+    }
+  }
+  return live.length > 0
+}
+
+let asked = false
+function wakeFrame() { if (!asked) { asked = true; requestAnimationFrame(frame) } }
+function frame(time) {
+  asked = false
+  if (opening) { const p = clamp((time - opening.at) / opening.ms); open = opening.from + (opening.to - opening.from) * (1 - (1 - p) ** 3); if (p == 1) { open = opening.to; opening = null } }
+  draw(time)
+  const busy = !low && strings(time)
+  if (playing || opening || busy) wakeFrame()
+}
 
 function show() {
-  $("play").setAttribute("aria-label", playing ? "Stop" : "Play")
-  $("shape").setAttribute("d", playing ? "M4 4h16v16H4z" : "M6 3l16 9-16 9z")
-  $("clear").hidden = !mine.length
-  const text = mine.length ? "Your notes are the white ones. They repeat each turn." : playing ? "<span class=typed>Play over it: click these, or press A to K</span><span class=tapped>Play over it: tap these</span>" : "Press play, then add your part in the empty outer band"
-  if ($("hint").innerHTML != text) $("hint").innerHTML = text
+  root.classList.toggle("playing", playing)
+  $("play").setAttribute("aria-label", playing ? "Stop" : "Play"); $("word").textContent = playing ? "Stop" : "Play"
+  $("shape").setAttribute("d", playing ? "M4 4h16v16H4z" : "M5 2l17 10L5 22z")
+  $("clear").hidden = low || !mine.length; $("back").hidden = !low || vh < 480
+  const text = low || mine.length ? "" : !playing ? "Press Play, then strum the strings" : matchMedia("(hover: none)").matches ? "Strum the strings to add your part" : "Strum with the mouse, or press A to H"
+  if ($("say").textContent != text) $("say").textContent = text
 }
-function choose(s) {
-  const was = playing
-  if (was) stop()
-  song = s; mine = []
-  document.documentElement.style.setProperty("--sleeve", `var(${s.sleeve})`)
+let turn = 0, want, resume = false
+async function choose(s) {
+  if (s == want) return
+  const mineTurn = ++turn, first = !rugs
+  want = s
+  if (playing) { resume = true; stop() }
   for (const b of $("songs").children) b.setAttribute("aria-pressed", b.textContent == s.name)
-  canvas.setAttribute("aria-label", `${s.name} drums and ${s.sound} at ${s.bpm} BPM, drawn as rings on a record, with an empty outer band for your part`)
-  show(); draw()
-  if (was) play()
+  if (!first) { await unroll(0, 320); if (mineTurn != turn) return }
+  song = s; mine = []; weaveSong(); show()
+  if (!first) { unroll(1, 620); if (resume) { resume = false; play() } }
 }
 for (const s of songs) {
   const b = document.createElement("button")
@@ -335,22 +667,47 @@ for (const s of songs) {
 }
 ;[...letters].forEach((l, i) => {
   const b = document.createElement("button")
-  b.innerHTML = `<span class=typed>${l}</span>`; b.setAttribute("aria-label", `Note ${i + 1}`)
-  b.onpointerdown = () => { b.classList.add("on"); press(i) }
-  b.onpointerup = b.onpointerleave = b.onpointercancel = () => b.classList.remove("on")
-  b.onclick = e => { if (e.detail == 0) press(i) } // keyboard and screen reader
-  $("keys").append(b)
+  b.innerHTML = `<kbd aria-hidden="true">${l}</kbd>`; b.setAttribute("aria-label", `String ${i + 1}`); b.style.top = `${i * 100 / 6}%`
+  b.onclick = () => pluck(i) // keyboard and screen reader
+  $("neck").append(b)
 })
+let last = null
+const string = e => { const r = $("neck").getBoundingClientRect(); return [Math.floor((e.clientY - r.top) / r.height * 6), e.clientX / vw] }
+$("neck").onpointerdown = e => { const [i, x] = string(e); last = i; $("neck").setPointerCapture(e.pointerId); if (i >= 0 && i < 6) pluck(i, x); e.preventDefault() }
+$("neck").onpointermove = e => {
+  if (last == null) return
+  const [i, x] = string(e)
+  while (last != i) { last += Math.sign(i - last); if (last >= 0 && last < 6) pluck(last, x) }
+}
+$("neck").onpointerup = $("neck").onpointercancel = () => { last = null }
 addEventListener("keydown", e => {
   const i = letters.indexOf(e.key.toUpperCase())
-  if (!playing || i < 0 || e.repeat || e.metaKey || e.ctrlKey || e.altKey) return
-  $("keys").children[i].classList.add("on"); press(i)
+  if (playing && i >= 0 && !e.repeat && !e.metaKey && !e.ctrlKey && !e.altKey) pluck(i)
 })
-addEventListener("keyup", e => { const i = letters.indexOf(e.key.toUpperCase()); if (i >= 0) $("keys").children[i].classList.remove("on") })
-$("play").onclick = () => playing ? stop() : play()
-$("clear").onclick = () => { mine = []; show(); draw(); $("play").focus() }
+$("play").onclick = () => { resume = false; playing ? stop() : play() }
+$("clear").onclick = () => { mine = []; weaveMine(); show(); wakeFrame(); $("play").focus() }
 document.addEventListener("visibilitychange", () => { if (document.hidden && playing) stop() })
-new ResizeObserver(draw).observe(canvas)
-choose(songs[0])
+
+function go(i, smooth) { scrollTo({ top: i ? tops[i] + (i < 4 ? dwell * .3 : 0) : 0, behavior: smooth && !calm.matches ? "smooth" : "instant" }) }
+document.addEventListener("click", e => {
+  const a = e.target.closest("a[href^='#']"), i = a ? sections.findIndex(s => "#" + s.id == a.hash) : -1
+  if (i < 0 || !walk || e.metaKey || e.ctrlKey) return
+  e.preventDefault(); history.pushState(null, "", a.hash); go(i, true)
+  if (a.id == "back") { lower(false); $("play").focus({ preventScroll: true }); return }
+  const h = sections[i].querySelector("h1, h2"); h.tabIndex = -1; h.style.outline = "none"; h.focus({ preventScroll: true })
+})
+let pointer = false
+addEventListener("pointerdown", () => { pointer = true; setTimeout(() => pointer = false, 300) }, true)
+document.addEventListener("focusin", e => { // tabbing into a place walks there
+  const i = sections.findIndex(s => s.contains(e.target))
+  if (walk && i >= 0 && !pointer && e.target.tabIndex >= 0 && Math.round(where()) != i) { go(i); requestAnimationFrame(() => go(i)) }
+})
+addEventListener("popstate", () => { const i = sections.findIndex(s => "#" + s.id == location.hash); if (walk) go(Math.max(0, i)) })
+addEventListener("scroll", wakeFrame, { passive: true })
+addEventListener("resize", measure)
+calm.addEventListener("change", measure)
+choose(songs[0]); measure()
+document.fonts.ready.then(measure)
+if (walk && location.hash) { const i = sections.findIndex(s => "#" + s.id == location.hash); if (i > 0) requestAnimationFrame(() => go(i)) }
 </script>
 </html>
