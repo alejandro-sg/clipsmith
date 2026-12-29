@@ -248,8 +248,8 @@ private func fakeServer(_ mode: String) throws -> (Server, URL) {
 }
 
 private final class Seen: @unchecked Sendable {
-  private(set) var notes: [RawNote] = []
-  func add(_ note: RawNote) { notes.append(note) }
+  private(set) var notes: [RawNote] = [], options: [Option] = []
+  func add(_ note: RawNote, _ options: [Option]) { notes.append(note); self.options += options }
 }
 
 private func records(_ url: URL) throws -> [[String: Any]] {
@@ -267,8 +267,14 @@ private func waitUntilGone(_ pid: Int32) async throws -> Bool {
 @Test func serverRequestMatchesUpstreamAndStops() async throws {
   let (server, record) = try fakeServer("ok")
   let live = Seen()
-  let notes = try await server.notes(for: request(), seed: 7) { live.add($0) }
+  let notes = try await server.notes(for: request(), seed: 7) { live.add($0, $1) }
   #expect(live.notes == notes)
+  #expect(live.options == [
+    Option(note: RawNote(onset: 1, duration: 50, instrument: 0, pitch: 60), share: 0.25),
+    Option(note: RawNote(onset: 0, duration: 50, instrument: 0, pitch: 61), share: 0.25),
+    Option(note: RawNote(onset: 51, duration: 50, instrument: 128, pitch: 36), share: 0.25),
+    Option(note: RawNote(onset: 50, duration: 50, instrument: 128, pitch: 37), share: 0.25),
+  ])
   #expect(notes == [RawNote(onset: 0, duration: 50, instrument: 0, pitch: 60), RawNote(onset: 50, duration: 50, instrument: 128, pitch: 36)])
   let seen = try records(record)
   let argv = try #require(seen[0]["argv"] as? [String])
@@ -323,4 +329,60 @@ private func waitUntilGone(_ pid: Int32) async throws -> Bool {
   }
   let missing = Server(executable: URL(fileURLWithPath: "/nonexistent"), model: URL(fileURLWithPath: "/nonexistent"))
   await #expect(throws: ServerError.self) { try await missing.notes(for: request(), seed: 1) }
+}
+
+/// Every note a take can use has exactly one recording at every velocity.
+@Test func soundsCoverEveryNote() throws {
+  let samples = URL(fileURLWithPath: "/samples"), folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+  defer { try? FileManager.default.removeItem(at: folder) }
+  let sounds: [(Focus, [Sounds.Layer])] = [(.drums, Sounds.kit(samples)), (.piano, Sounds.piano(samples)), (.pad, [try Sounds.pad(in: folder)])]
+  for (focus, layers) in sounds {
+    let zones = layers.flatMap(\.zones)
+    for note in focus.pitches where focus != .drums || (note != 35 && note != 40) {  // folded into 36 and 38
+      for velocity in 1...127 {
+        #expect(zones.filter { $0.keys.contains(note) && $0.velocities.contains(velocity) }.count == 1, "\(focus) \(note) at \(velocity)")
+      }
+    }
+  }
+}
+
+@Test func soundsNeedEveryRecording() throws {
+  let empty = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+  try FileManager.default.createDirectory(at: empty, withIntermediateDirectories: true)
+  defer { try? FileManager.default.removeItem(at: empty) }
+  #expect(Sounds.liveSamples(in: empty) == nil)
+  for focus in [Focus.drums, .piano] {
+    #expect(try Sounds.preset(for: focus, samples: nil, folder: empty) == nil)
+    #expect(try Sounds.preset(for: focus, samples: empty, folder: empty) == nil)
+  }
+  #expect(try Sounds.preset(for: .pad, samples: nil, folder: empty) != nil)  // the pad needs no Live
+}
+
+@Test func newestLiveIsUsed() throws {
+  let apps = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+  defer { try? FileManager.default.removeItem(at: apps) }
+  for name in ["Ableton Live 9 Suite", "Ableton Live 11 Suite"] {
+    try FileManager.default.createDirectory(
+      at: apps.appending(path: "\(name).app/Contents/App-Resources/Core Library/Samples"), withIntermediateDirectories: true)
+  }
+  try FileManager.default.createDirectory(at: apps.appending(path: "Ableton Live 12 Lite.app"), withIntermediateDirectories: true)
+  #expect(Sounds.liveSamples(in: apps)?.path.contains("Live 11") == true)  // 12 has no samples here
+}
+
+@Test func padLoopsWithoutAClick() {
+  for side in Sounds.padLoop(60) {
+    let steps = zip(side, side.dropFirst()).map { abs($0 - $1) }
+    #expect(abs(side.first! - side.last!) <= steps.max()!)
+    #expect(side.map(abs).max()! < 0.9)
+  }
+}
+
+@Test func headerGainIsRead() throws {
+  let file = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+  defer { try? FileManager.default.removeItem(at: file) }
+  let start = Array("FORM".utf8) + [0, 0, 0, 0] + Array("AIFFCOMM".utf8) + [0, 0, 0, 3, 1, 2, 3, 0]  // an odd size is padded
+  try Data(start + Array("INST".utf8) + [0, 0, 0, 20, 60, 0, 60, 60, 0, 127, 0xFF, 0xFA] + [UInt8](repeating: 0, count: 12)).write(to: file)
+  #expect(Sounds.headerGain(file) == -6)
+  try Data("RIFF".utf8).write(to: file)
+  #expect(Sounds.headerGain(file) == 0)
 }

@@ -15,6 +15,7 @@ import ClipsmithCore
   fakeLive.arguments = ["tests/fake_live.py", socket.path]
   try? FileManager.default.removeItem(at: window.library.folder)  // from an earlier run
   window.ignoresMouseEvents = true  // so a real click can't disturb the checks
+  window.record.onHover = { _ in }  // nor a pointer resting on the record, which changes the status line
   func shot(_ name: String) {
     window.displayIfNeeded()
     guard let view = window.contentView, let rep = view.bitmapImageRepForCachingDisplay(in: view.bounds) else { return }
@@ -131,6 +132,21 @@ import ClipsmithCore
       if focus == .drums { window.toggleMute(42); window.turn(4); await wait(0.5); shot("drums-4-muted-turned") }
       window.stopPlaying()
       if focus == .drums { await checkControls() }
+      // Making more shows the writing on the record again, until the old take is played.
+      let had = window.takeCount
+      window.makeOrStop()
+      for _ in 0..<150 where (window.record.sketch?.notes.count ?? 0) < 40 { await wait(0.05) }
+      check("the record shows what the model writes and considers", window.record.sketch.map { !$0.notes.isEmpty && $0.consideredCount > 0 } ?? false)
+      shot("\(focus.rawValue)-7-thinking")
+      window.togglePlay()
+      check("playing brings the old take back", window.record.sketch == nil && window.record.isPlaying && window.takeCount >= had)
+      window.stopPlaying()
+      while window.isWorking { await wait(0.2) }
+      window.makeOrStop()
+      for i in 0..<9 { await wait(0.45); shot("\(focus.rawValue)-8-frame\(i)") }
+      while window.isWorking { await wait(0.2) }
+      await wait(0.8)
+      check("the record holds a take when the writing ends", window.record.sketch == nil && window.record.take != nil)
       print("\(focus.rawValue): \(window.takeCount) takes")
     }
     exit(0)

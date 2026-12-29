@@ -3,6 +3,12 @@ public struct RawNote: Equatable, Sendable {
   public let onset, duration, instrument, pitch: Int
 }
 
+/// A note the model weighed up and didn't write, and how likely it was, from 0 to 1.
+public struct Option: Equatable, Sendable {
+  public let note: RawNote
+  public let share: Double
+}
+
 /// MIDI-LLM's token IDs. The layout is from anticipation/vocab.py by John Thickstun (Apache-2.0), commit af37397:
 /// https://github.com/jthickstun/anticipation
 enum Tokens {
@@ -28,5 +34,18 @@ enum Tokens {
       }
     }
     return (notes, malformed)
+  }
+
+  /// The notes the model could have written in place of this one: another start, or another pitch.
+  /// `shares` holds the likeliest choices for each of the note's three tokens.
+  static func options(_ tokens: [Int], _ shares: [[(token: Int, share: Double)]]) -> [Option] {
+    guard tokens.count == 3, shares.count == 3 else { return [] }
+    return [0, 2].flatMap { place in
+      shares[place].filter { $0.token != tokens[place] && $0.share >= 0.02 }.compactMap { choice in
+        var other = tokens
+        other[place] = choice.token
+        return decode(other).notes.first.map { Option(note: $0, share: choice.share) }
+      }
+    }
   }
 }

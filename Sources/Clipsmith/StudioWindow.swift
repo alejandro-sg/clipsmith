@@ -16,8 +16,9 @@ import ClipsmithCore
   private var words: [String: String] = [:]  // what was typed, per instrument
   private var crates: [Focus: Crate] = [:]
   private var work: Task<Void, Never>?, workFocus: Focus?
-  private var drafts: [Int: [RawNote]] = [:], sketchSeconds = 1.0  // takes being written, by seed
-  private var sketch: [RawNote] { drafts.min { $0.key < $1.key }?.value ?? [] }
+  private var drafts: [Int: Thinking] = [:], blank = Thinking()  // takes being written, by seed
+  private var sketch: Thinking { drafts.min { $0.key < $1.key }?.value ?? blank }
+  private var watching = false  // the big record shows the writing, until there's a new take or you play an old one
   private var clock: Timer?
   private var message = ""
 
@@ -232,7 +233,9 @@ import ClipsmithCore
   private func refreshTakes() {
     let isWriting = isWorking && workFocus == request.focus
     record.take = take
-    record.sketch = isWriting && take == nil ? (sketch, sketchSeconds, request.focus) : nil
+    let isWatching = isWriting && (watching || take == nil)
+    if isWatching { record.sketch = sketch } else { record.finishSketch() }
+    record.toolTip = isWatching ? "Color is what the model wrote. White is what it considered, taller where it was likelier." : nil
     record.setAccessibilityLabel(take.map { "\($0.clip.focus.name) take, \($0.clip.audible.count) notes" } ?? "No takes yet")
     sendButton.isHidden = take == nil
 
@@ -254,8 +257,8 @@ import ClipsmithCore
       disc.file = { [unowned self] in export(i) }
       disc.onDragEnded = record.onDragEnded
     }
-    if isWriting, take != nil {
-      sketchDisc.sketch = (sketch, sketchSeconds, request.focus)
+    if isWriting, !isWatching {
+      sketchDisc.sketch = sketch
       if sketchDisc.superview == nil { strip.insertArrangedSubview(sketchDisc, at: 0) }
     } else {
       sketchDisc.removeFromSuperview()
@@ -319,6 +322,7 @@ import ClipsmithCore
   func choose(_ focus: Focus) {
     stopPlaying()
     save()
+    record.sketch = nil
     request.focus = focus
     request.text = words[focus.rawValue] ?? ""
     if !isWorking { message = "" }
@@ -331,7 +335,8 @@ import ClipsmithCore
   @objc func makeOrStop() {
     if let work { work.cancel(); return }
     let request = request, wanted = 3
-    (workFocus, drafts, sketchSeconds) = (request.focus, [:], request.seconds)
+    (workFocus, drafts, watching) = (request.focus, [:], !record.isPlaying)
+    blank = Thinking(seconds: request.seconds, focus: request.focus)
     makeButton.title = "Stop"
     say("Starting the model")
     work = Task {
@@ -340,9 +345,9 @@ import ClipsmithCore
       do {
         for try await event in studio.takes(request, count: wanted, firstSeed: Int.random(in: 0..<1_000_000_000), attempts: 18, atOnce: 3) {
           switch event {
-          case .note(let note, let seed):
+          case .note(let note, let options, let seed):
             if drafts.isEmpty { progress() }
-            drafts[seed, default: []].append(note)
+            drafts[seed, default: blank].add(note, options)
             if request.focus == self.request.focus, seed == drafts.keys.min() { sketchChanged() }
             continue
           case .take(let take):
@@ -352,6 +357,7 @@ import ClipsmithCore
             crate.picked = found == 0 && !player.isPlaying ? 0 : crate.picked + 1
             crates[request.focus] = crate
             found += 1
+            watching = false
             drafts[take.seed] = nil
           case .rejected(_, let seed):
             skipped += 1
@@ -374,8 +380,7 @@ import ClipsmithCore
   }
 
   private func sketchChanged() {
-    let now = (sketch, sketchSeconds, request.focus)
-    if record.sketch != nil { record.sketch = now } else { sketchDisc.sketch = now }
+    if watching || take == nil { record.sketch = sketch } else { sketchDisc.sketch = sketch }
   }
 
   // MARK: takes
@@ -392,6 +397,8 @@ import ClipsmithCore
 
   private func play(from position: Double = 0) {
     guard let take else { return }
+    record.sketch = nil
+    if watching { watching = false; refreshTakes() }
     do { try player.play(take.clip, from: position) } catch { return show("Can't play sound", error) }
     record.isPlaying = true
     clock?.invalidate()
