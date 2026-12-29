@@ -13,8 +13,9 @@ measurements are in `docs/mac-app-plan.md`.
   stands in for Live.
 - `clipsmith/`: the first Python version. The app needs it only for `fetch`. `tests/fake_server.py` is used by both test suites.
 
-- `docs/index.html`: the website, served by GitHub Pages from `main`. One file, no build step or trackers. Its takes are real
-  and unedited. Keep its claims in line with README.md.
+- `docs/index.html`: the website, https://alejandrosierra.com/clipsmith. GitHub Pages serves it from `main`, and the portfolio
+  repo shows it under that address, so its file paths start with `/clipsmith/`. One file, no build step or trackers. Its takes
+  are real and unedited. Keep its claims in line with README.md.
 - `Resources/logo.svg`: the logo. `docs/icon.svg` is a copy, and `swift scripts/icon.swift` makes the app icon.
 
 ## Rules
