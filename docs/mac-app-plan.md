@@ -48,20 +48,14 @@ within 2% of the requested tempo. Random notes score 37-52%. Small samples, and 
 3. **Rate by ear.** At least 4 keepers in 12 clips, or change the engine: patterns for swung drums, chords for piano and pad.
 4. **Send to Live.** Built with our own helper instead of AbletonOSC, over a socket file instead of a network port. Tested against
    a stand-in. It still needs a test in Live 11.3.43.
-5. **Tune the model.** Not yet. See below.
+5. **A better model.** Saved for later in `docs/training-plan.md`.
 
 ## Timing and tuning, 2026-12-28
 
 Allowing note starts only on sixteenths at the asked tempo raised steady takes from 10 of 27 to 23 of 27 (dream pop drums 4 to 8,
 prog drums 2 to 7, prog synth 4 to 8, of 9 each). Backbeat and bar-to-bar repetition stayed in the same range. It costs swing.
 
-Fine-tuning is possible, but it can wait until clips have been rated by ear. What was checked at the source:
-
-- MIDI-LLM's training code isn't public, only guidelines. Its authors did fine-tune it on lead sheets.
-- MidiCaps (168k captioned files, CC BY-SA 4.0) has genre, tempo and meter fields. Groove MIDI (1,150 drum performances, 13.6 hours,
-  CC BY 4.0) was played to a metronome and includes rock, but few odd meters.
-- mlx-lm can train a LoRA for Llama models on a Mac. Whether it accepts this model's token IDs directly is unproven.
-- A shared model must have a name that starts with "Llama" and say "Built with Llama".
+Fine-tuning can wait until clips have been rated by ear. The plan and a comparison of other models are in `docs/training-plan.md`.
 
 ## Still unknown
 
